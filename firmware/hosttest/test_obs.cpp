@@ -1,4 +1,4 @@
-// The C observation port must reproduce real/tools/bittle_obs.py to float32
+// The C observation port must reproduce robot/observation.py to float32
 // precision on a scenario that exercises reset tiling, the every-2nd-step
 // history cadence, sign flips, yaw discarding and the gyro clip.
 #include <cmath>
@@ -24,7 +24,7 @@ int main() {
     }
   }
 
-  // obs_step_gz (247-wide, imitAL2_1 onward): same builder, use_gz=True.
+  // obs_step_gz (247-wide, gyro_z_in_obs models): same builder, use_gz=True.
   // GYRO3's gz element already carries the player-side -gz flip (see
   // export_obs_golden.py scenario_gz), matching what policyLoop passes.
   ObsState stGz;

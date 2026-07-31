@@ -153,10 +153,11 @@ class ReferenceGait:
 class Sim2RealConfig:
     """Control-loop timing and domain randomization. Zeros = deterministic.
 
-    Measured values to enable for a randomized run (design record + firmware
-    README "実測性能", V~ @921600): latency 0.0081 is already the default
-    (p50 8.1 / p95 8.9 ms); imu_noise_deg 0.2; servo resolution 1 deg is
-    always on via command rounding.
+    Measured values to enable for a randomized run (the measurements are
+    tabulated in docs/04-firmware.md): latency 0.0081 is already the default
+    -- the `V~` round trip at 921600 baud is p50 8.1 / p95 8.9 ms;
+    imu_noise_deg 0.2 is the attitude stability at rest. Servo resolution
+    of 1 deg is always on, via command rounding.
     """
     dt: float = 1.0 / 40               # control period [s]; 20/25/30/40 Hz supported
     latency: float = 0.0081            # actuation delay [s], measured V~ p50

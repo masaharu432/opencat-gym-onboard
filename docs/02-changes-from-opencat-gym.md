@@ -68,8 +68,8 @@ Every control step, the environment does not build an observation directly. It
 manufactures exactly the telemetry the firmware would send — eight commanded
 angles in hardware order as integers, yaw/pitch/roll and the gyro quantised to
 0.1 units — and hands that to an `ObservationBuilder`. The same class the
-PC-side driver instantiates. The same class `firmware/src/policyObs.h` is a C
-port of.
+PC-side driver instantiates. The same class
+`firmware/OpenCatEsp32/src/policyObs.h` is a C port of.
 
 So the quirks are shared rather than reconciled. Three of them are load-bearing:
 
@@ -107,8 +107,10 @@ one way cannot be loaded the other way:
 
 ## 3. The control period: 40 Hz, because of the serial link
 
-Upstream's loop runs at 80 Hz. This one runs at 40 Hz, and the number came from
-a stopwatch rather than a preference.
+Upstream's loop runs at 80 Hz — its `opencat_gym_env.py` calls
+`p.stepSimulation()` three times per environment step at PyBullet's default
+1/240 s timestep, so one control step is 12.5 ms. This one runs at 40 Hz, and
+the number came from a stopwatch rather than a preference.
 
 The `V` round trip was measured under three configurations:
 

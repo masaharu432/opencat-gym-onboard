@@ -147,10 +147,13 @@ def build_config_args(ap: argparse.ArgumentParser) -> None:
                          "reference arc (anti mid-swing dip; flying higher "
                          "is free)")
     ap.add_argument("--yaw-rate-penalty", type=float, default=0.0,
-                    help="charge * max(0, |body yaw dps| - 6)^2 per step "
-                         "(active straightness; deadband = kwkF replay p95; "
-                         "body-frame rate, NOT the closed heading route; "
-                         "ramped; 0 = off)")
+                    help="charge * max(0, |STRIDE-MEAN body yaw dps| - 1)^2 "
+                         "per step, once the one-stride buffer fills (active "
+                         "straightness). The mean cancels the gait's own yaw "
+                         "oscillation; charging the INSTANTANEOUS rate "
+                         "collapses training to standing still. Body-frame "
+                         "rate, NOT the closed heading route; ramped; "
+                         "0 = off")
     ap.add_argument("--front-stance-speed-penalty", type=float, default=0.0,
                     help="charge * max(0, |front dcmd|-3deg)^2 per step while"
                          " that leg's paw touches the ground (anti front"
@@ -210,7 +213,7 @@ def build_config_args(ap: argparse.ArgumentParser) -> None:
                     metavar=("MIN", "MAX"),
                     help="command clamp for knees, deg (kwkF walks -13..33)")
     ap.add_argument("--urdf", default="models/bittle_esp32.urdf",
-                    help="robot URDF, relative to the opencat-gym repo "
+                    help="robot URDF, relative to sim/ "
                          "(A/B: models/bittle_esp32_v2inertia.urdf)")
     ap.add_argument("--file-inertia", action="store_true",
                     help="load inertia tensors from the URDF instead of "

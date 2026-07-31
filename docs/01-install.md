@@ -167,8 +167,8 @@ the factory firmware; that document explains what the changes are and why.
 | MU Vision Sensor 3 | 1.2.2 | not in the library index; install by hand from <https://github.com/mu-opensource/MuVisionSensor3> |
 
 The MU Vision Sensor library is required even with the camera disabled:
-`src/camera.h` includes `MuVisionSensor.h` outside the feature guard, and
-`camera.h` is included unconditionally.
+`firmware/OpenCatEsp32/src/camera.h` includes `MuVisionSensor.h` outside the
+feature guard, and `camera.h` is itself included unconditionally.
 
 One patch to the ESP32 core itself, appended to the `qio_qspi` variant of
 `sdkconfig.h` inside the installed 2.0.12 package (`qio_qspi` because the flash
@@ -227,7 +227,11 @@ purpose: uploading a binary that is older than the source is an easy and
 expensive mistake. It refuses to start if the weights header is missing, and it
 prints the model id it is about to flash.
 
+It resolves the sketch relative to its own location, but the examples below are
+written from `firmware/`:
+
 ```powershell
+cd firmware
 .\flash.ps1 -CompileOnly            # build only, print the binary size
 .\flash.ps1 -Port COM4              # build and upload
 ```

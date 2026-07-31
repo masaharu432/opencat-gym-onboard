@@ -1,5 +1,5 @@
-// Patch 0003: on-board policy walking. A state machine driven from loop();
-// reproduces run_policy_robot.py's train_cfg path (the one every deployed
+// On-board policy walking. A state machine driven from loop(); reproduces
+// the PC-side driver's path (robot/run_policy.py, the one every deployed
 // self-trained model uses): kbalance -> gyro balance off -> ramp to the
 // training start pose -> settle -> reset obs history -> 40 Hz
 // observe/infer/integrate/calibratedPWM. Stop: token again, or |pitch| or
@@ -25,12 +25,13 @@ bool policyTelemetryQ = true;
 bool policyPrevGyroBalanceQ = true;
 float policyRampGoalHw[OBS_JOINTS];
 NotchCoef policyNotchCoef;
-// gz channel (Task 10, imitAL2_1 onward): third state, only stepped when
-// POLICY_GZ; unused (but harmlessly allocated) otherwise.
+// gz channel (models trained with gyro_z_in_obs): third state, only stepped
+// when POLICY_GZ; unused (but harmlessly allocated) otherwise.
 NotchState policyNotchGx, policyNotchGy, policyNotchGz;
-// Attitude gate, port of the player's (run_policy_robot.py:497-505): a
-// single-sample pitch/roll jump > 30 deg is an IMU glitch (patch 0004's
-// median-3 does not catch >3-sample transients); hold the previous sample,
+// Attitude gate, ported from robot/run_policy.py: a single-sample
+// pitch/roll jump > 30 deg is an IMU glitch (the firmware's median-3
+// attitude filter does not catch >3-sample transients); hold the previous
+// sample,
 // re-accept after 3 consecutive gated steps (a real fall is ~7 deg/step).
 // policyPrevG is sized for (gx, gy, gz) unconditionally -- the gz slot is
 // simply unused when POLICY_GZ is 0.
@@ -196,7 +197,7 @@ void policyLoop() {
   float gx = icm.gx_real, gy = icm.gy_real;
 #if POLICY_GZ
   // Deployment sign flip (hand-verified corr -0.97 vs reported yaw), same
-  // convention as run_policy_robot.py: `gyro = [gyro[0], gyro[1], -gz]`.
+  // convention as robot/run_policy.py: `gyro = [gyro[0], gyro[1], -gz]`.
   float gzv = -icm.gz_real;
 #endif
 #else

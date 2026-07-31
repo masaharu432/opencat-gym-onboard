@@ -1,23 +1,31 @@
 #!/usr/bin/env python
-"""bittle-mujoco 実測質量特性を opencat-gym URDF へ移植する。
+"""Port bittle-mujoco's measured mass properties into the opencat-gym URDF.
 
-入力:  sim/models/bittle.xml  (実測質量, 2026-06-08 計量, MarcHesse/bittle-mujoco 由来)
-       sim/models/bittle_esp32.urdf  (現行学習モデル, 慣性ゼロ)
-出力:  sim/models/bittle_esp32_v2inertia.urdf
-       stdout にマッピング表・検証レポート
+Input:   sim/models/bittle.xml         measured masses (weighed 2026-06-08),
+                                       from MarcHesse/bittle-mujoco
+         sim/models/bittle_esp32.urdf  the training model, all inertias zero
+Output:  sim/models/bittle_esp32_v2inertia.urdf
+         a mapping table and a verification report on stdout
 
-座標系の取り決め(レポートにも出力):
-- MJCF torso 座標系の肩関節面は z=+0.022。URDF は肩関節が z=0 なので
-  torso 系の移植は一律 (0,0,-0.022) 平行移動。x の 2.5 mm / y の 1.5 mm の
-  関節配置差は移植せず報告のみ(URDF の運動学は変えない)。
-- MJCF はボディ姿勢回転を一切持たない(全フレームが torso と平行)。ゼロ姿勢で
-  MJCF の脚は後方水平、URDF の脚は鉛直下向きなので、脚リンクの慣性は
-  「セグメント方向 → -z」の y 軸回転で URDF リンク系へ回す。
-- MJCF の inertial pos は大半がボディローカルだが、頭部 (servo_neck__1) だけは
-  ローカル解釈だと CoM がロボット外 (x=114mm, z=+91mm) に出るため、
-  メッシュ頂点座標(=torso系)解釈を採用する。判断根拠はレポート参照。
-- MJCF shank の慣性テンソルは長軸が関節軸(y)方向になっており物理的に不整合
-  なので採用せず、実測質量から細長棒(L=50mm)として計算し直す。
+Deterministic: re-running it reproduces the output URDF byte for byte.
+Only <inertial> elements change; the kinematics are left exactly as they are.
+
+Frame conventions (also printed in the report):
+- The MJCF's torso frame puts the shoulder joint plane at z=+0.022, while the
+  URDF puts it at z=0, so everything in the torso frame is shifted by
+  (0, 0, -0.022). The 2.5 mm (x) and 1.5 mm (y) differences in joint
+  PLACEMENT are reported but NOT ported -- the URDF kinematics do not change.
+- The MJCF carries no body orientations at all (every frame is parallel to
+  the torso). At zero pose its legs point backwards horizontally while the
+  URDF's point straight down, so leg-link inertias are rotated about y to
+  bring the segment direction onto the link's -z.
+- Most MJCF inertial positions are body-local, but the head
+  (servo_neck__1) is not: read as local it puts the CoM outside the robot
+  (x=114 mm, z=+91 mm), so the mesh-vertex reading (i.e. torso frame) is
+  used instead.
+- The MJCF shank inertia tensor has its long axis along the joint axis (y),
+  which is physically impossible for a shank. It is not used; the shank is
+  recomputed from its measured mass as a slender rod (L=50 mm).
 """
 from __future__ import annotations
 
@@ -32,11 +40,11 @@ MJCF = HERE / "bittle.xml"
 URDF_IN = HERE / "bittle_esp32.urdf"
 URDF_OUT = HERE / "bittle_esp32_v2inertia.urdf"
 
-Z_SHOULDER = 0.022          # MJCF torso 系での肩関節面高さ [m]
-URDF_BATTERY_Z = -0.015     # URDF battery joint の torso 系 z [m]
-PAW_MASS = 0.0005           # URDF paw 質量は据え置き(下腿から分離)
+Z_SHOULDER = 0.022          # shoulder joint plane in the MJCF torso frame [m]
+URDF_BATTERY_Z = -0.015     # URDF battery joint, z in the torso frame [m]
+PAW_MASS = 0.0005           # URDF paw mass, unchanged (split off the shank)
 PAW_RADIUS = 0.006
-SHANK_LEN = 0.05            # URDF 下腿セグメント長 [m]
+SHANK_LEN = 0.05            # URDF shank segment length [m]
 
 
 def fvec(s: str) -> np.ndarray:
@@ -44,7 +52,7 @@ def fvec(s: str) -> np.ndarray:
 
 
 def parse_mjcf(path: Path) -> dict:
-    """body name -> {pos, ipos, mass, diag}(いずれもローカル表記のまま)"""
+    """body name -> {pos, ipos, mass, diag}, all left in local notation."""
     out = {}
     for body in ET.parse(path).iter("body"):
         inertial = body.find("inertial")
@@ -65,7 +73,7 @@ def rot_y(alpha: float) -> np.ndarray:
 
 
 def seg_to_down(seg: np.ndarray) -> np.ndarray:
-    """y軸回転 R で R@seg_dir = (0,0,-1) になる R を返す(seg は x-z 面内)。"""
+    """Rotation about y with R @ seg_dir = (0,0,-1). seg lies in the x-z plane."""
     assert abs(seg[1]) < 0.05 * np.linalg.norm(seg), "segment not in x-z plane"
     alpha = np.arctan2(seg[2], seg[0]) + np.pi / 2   # rotate seg dir onto (0,0,-1)
     R = rot_y(alpha)
@@ -91,7 +99,7 @@ def build_inertials() -> tuple[dict, list[str]]:
     zsh = np.array([0, 0, Z_SHOULDER])
     links = {}
 
-    # ---- torso: base + 肩サーボ4 + 頭部(首サーボ込み) --------------------
+    # ---- torso: base + 4 shoulder servos + head (neck servo included) ----
     base = b["torso"]
     head = b["servo_neck__1"]
     parts = [(base["mass"], base["ipos"] - zsh, np.diag(base["diag"]))]
@@ -99,10 +107,12 @@ def build_inertials() -> tuple[dict, list[str]]:
         s = b[name]
         assert np.allclose(s["ipos"], 0), name
         parts.append((s["mass"], s["pos"] - zsh, np.diag(s["diag"])))
-    # 頭部: 頂点座標(=torso系)解釈。ローカル解釈だと chain 原点(0.0476,0,0.0359)
-    # + ipos で x=114mm/z=+91mm となりロボット外形の外に出る。
+    # Head: read as mesh-vertex coordinates (i.e. the torso frame). Read as
+    # local, the chain origin (0.0476, 0, 0.0359) + ipos lands at
+    # x=114 mm / z=+91 mm -- outside the robot's own outline.
     head_com = head["ipos"] - zsh
-    notes.append(f"head CoM (vertex解釈, URDF torso系): {np.round(head_com, 4)}")
+    notes.append(f"head CoM (vertex reading, URDF torso frame): "
+                 f"{np.round(head_com, 4)}")
     parts.append((head["mass"], head_com, np.diag(head["diag"])))
     links["torso"] = compose(parts)
 
@@ -110,20 +120,25 @@ def build_inertials() -> tuple[dict, list[str]]:
     bat = b["battery_1"]
     com = bat["pos"] + bat["ipos"] - zsh - np.array([0, 0, URDF_BATTERY_Z])
     links["battery"] = (bat["mass"], com, np.diag(bat["diag"]))
-    notes.append(f"battery CoM (URDF torso系): {np.round(bat['pos'] + bat['ipos'] - zsh, 4)}"
-                 f"  (現行 URDF は {URDF_BATTERY_Z:+.3f})")
+    notes.append(f"battery CoM (URDF torso frame): "
+                 f"{np.round(bat['pos'] + bat['ipos'] - zsh, 4)}"
+                 f"  (the current URDF has {URDF_BATTERY_Z:+.3f})")
 
-    # ---- 上腿 (c_th*): 肩関節直後のブラケット 6 g ------------------------
-    # MJCF ゼロ姿勢のセグメント方向 = 肩関節→膝関節ベクトル。rf の chain
-    # (th_rf + tho_rf + c_thorf + servos_rf の body pos 和)から取る。
+    # ---- upper leg (c_th*): the 6 g bracket just past the shoulder -------
+    # Segment direction at the MJCF zero pose = the shoulder-to-knee vector,
+    # taken from the rf chain (the sum of the th_rf, tho_rf, c_thorf and
+    # servos_rf body positions).
     seg_u = (fvec("0 -0.0023 0") + fvec("-0.013523 0.000445 -0.003623")
              + fvec("-0.03091 -0.004582 -0.008283") + fvec("0 0.007857 0"))
     Ru = seg_to_down(seg_u * np.array([1, 0, 1]))
     notes.append(f"upper segment |seg|={np.linalg.norm(seg_u)*1000:.1f} mm "
-                 f"(URDF は 45.0 mm), 回転角 {np.degrees(np.arctan2(Ru[0, 2], Ru[0, 0])):.1f} deg")
-    # 後脚 (c_thrr/c_thlr) の inertial x は前脚と符号が逆(+0.02)だが、chain の
-    # 子ボディ配置は前後で同一(どちらも -x 方向)なので座標規約の不整合と判断。
-    # 前脚のローカル値を全脚共通で使う(左右対称、y=0 なので鏡映も不要)。
+                 f"(the URDF has 45.0 mm), rotation "
+                 f"{np.degrees(np.arctan2(Ru[0, 2], Ru[0, 0])):.1f} deg")
+    # The hind legs (c_thrr/c_thlr) carry the opposite sign on inertial x
+    # (+0.02), yet their child-body layout is identical to the front legs'
+    # (both point along -x) -- so this is a convention inconsistency, not a
+    # real difference. The front-leg local value is used for all four legs
+    # (symmetric, and y=0 so no mirroring is needed).
     c_front = b["c_thrf__1"]
     assert np.allclose(np.abs(b["c_thrr_1"]["ipos"]), np.abs(c_front["ipos"]))
     com_u = Ru @ c_front["ipos"]
@@ -131,36 +146,43 @@ def build_inertials() -> tuple[dict, list[str]]:
     for urdf_name in ("left_upper_arm", "right_upper_arm",
                       "left_upper_leg", "right_upper_leg"):
         links[urdf_name] = (c_front["mass"], com_u, I_u)
-    notes.append(f"upper CoM (URDF リンク系): {np.round(com_u, 4)} "
-                 "(後脚 MJCF 値は規約不整合のため前脚値を全脚に使用)")
+    notes.append(f"upper CoM (URDF link frame): {np.round(com_u, 4)} "
+                 "(the hind-leg MJCF values are convention-inconsistent, so "
+                 "the front-leg value is used for all four legs)")
 
-    # ---- 下腿 (膝サーボ + shank 棒 - paw) --------------------------------
-    # 膝関節→足先方向: foot site (servos_rf 内, FK検証済み z=0@stand)を使用
+    # ---- lower leg (knee servo + shank rod - paw) ------------------------
+    # Knee-to-foot direction: the foot site inside servos_rf, checked by
+    # forward kinematics to sit at z=0 in the stand pose.
     seg_k = fvec("0.01869 0 -0.02242")
     Rk = seg_to_down(seg_k)
-    notes.append(f"knee->foot rotation {np.degrees(np.arctan2(Rk[0, 2], Rk[0, 0])):.1f} deg "
-                 f"(MJCFゼロ姿勢は膝が曲がった状態のため)")
-    # 膝サーボも後脚 (servos_rr/lr) の inertial x が前脚と +0.054 ずれており
-    # 規約不整合。前脚 rf のローカル値 (CoM が膝関節近傍 ≈ (-4, +20, -5) mm) を
-    # 基準にし、y (体側方向: 右脚 +0.02 = 内側) のみ左右で鏡映する。
+    notes.append(f"knee->foot rotation "
+                 f"{np.degrees(np.arctan2(Rk[0, 2], Rk[0, 0])):.1f} deg "
+                 f"(the MJCF zero pose has the knee already bent)")
+    # The knee servos have the same problem: the hind legs (servos_rr/lr)
+    # sit +0.054 off the front legs on inertial x, another convention
+    # inconsistency. The front rf local value is used as the reference (its
+    # CoM sits near the knee joint, about (-4, +20, -5) mm) and only y (the
+    # lateral direction; on a right leg +0.02 means inboard) is mirrored.
     sv_ref = b["servos_rf_1"]
     m_rod = b["shank_rf_1"]["mass"] - PAW_MASS
     I_perp = m_rod * SHANK_LEN ** 2 / 12
     for urdf_name, y_sign in (("left_lower_arm", -1), ("right_lower_arm", 1),
                               ("left_lower_leg", -1), ("right_lower_leg", 1)):
         ipos = sv_ref["ipos"] * np.array([1, y_sign, 1])
-        com_sv = Rk @ (ipos * np.array([1, 0, 1]))     # x,z を回転
-        com_sv[1] = ipos[1]                            # y(関節軸)は不変
+        com_sv = Rk @ (ipos * np.array([1, 0, 1]))     # rotate x and z
+        com_sv[1] = ipos[1]                            # y (joint axis) unchanged
         I_sv = Rk @ np.diag(sv_ref["diag"]) @ Rk.T
-        # shank: 実測 3.3 g から paw 0.5 g を除き、L=50mm の棒として再計算
+        # shank: measured 3.3 g less the 0.5 g paw, recomputed as an L=50mm rod
         rod = (m_rod, np.array([0, 0, -SHANK_LEN / 2]),
                np.diag([I_perp, I_perp, 1e-8]))
         m, com, I = compose([(sv_ref["mass"], com_sv, I_sv), rod])
         links[urdf_name] = (m, com, I)
-    notes.append(f"shank 棒近似: {m_rod*1000:.1f} g, L={SHANK_LEN*1000:.0f} mm "
-                 "(MJCF の shank テンソルは長軸が関節軸向きで不整合のため不採用)")
+    notes.append(f"shank rod approximation: {m_rod*1000:.1f} g, "
+                 f"L={SHANK_LEN*1000:.0f} mm (the MJCF shank tensor has its "
+                 "long axis along the joint axis, which is inconsistent, so "
+                 "it is not used)")
 
-    # ---- paw: 据え置き 0.5 g, 球 r=6mm -----------------------------------
+    # ---- paw: unchanged at 0.5 g, sphere r=6 mm --------------------------
     I_paw = 2 / 5 * PAW_MASS * PAW_RADIUS ** 2
     for name in ("left_front_paw", "right_front_paw",
                  "left_back_paw", "right_back_paw"):
@@ -193,7 +215,7 @@ def write_urdf(links: dict) -> None:
 
 
 def report(links: dict, notes: list[str]) -> None:
-    print("=== マッピング結果 (URDF リンク別) ===")
+    print("=== mapping result (per URDF link) ===")
     print(f"{'link':18s} {'mass[g]':>8s}  {'CoM [mm]':>24s}  diag(I) [kg m^2]")
     total = 0.0
     for name, (m, com, I) in links.items():
@@ -201,9 +223,9 @@ def report(links: dict, notes: list[str]) -> None:
         print(f"{name:18s} {m*1000:8.1f}  "
               f"[{com[0]*1000:6.1f} {com[1]*1000:6.1f} {com[2]*1000:6.1f}]  "
               f"({I[0,0]:.2e} {I[1,1]:.2e} {I[2,2]:.2e})")
-    print(f"{'TOTAL':18s} {total*1000:8.1f}   (実測 273.5 g)")
+    print(f"{'TOTAL':18s} {total*1000:8.1f}   (weighed 273.5 g)")
     assert abs(total - 0.2735) < 1e-4, total
-    print("\n=== 取り決め・注記 ===")
+    print("\n=== conventions and notes ===")
     for n in notes:
         print(f"- {n}")
 
@@ -239,7 +261,7 @@ def verify() -> None:
 
         for j, ang in zip(joints, np.deg2rad(start_deg)):
             p.resetJointState(rid, j, ang)
-        # stand test: 3 s, START_POSE を保持 (env と同じ force 0.2)
+        # stand test: hold START_POSE for 3 s (force 0.2, same as the env)
         max_rp = np.zeros(2)
         for i in range(720):
             p.setJointMotorControlArray(
@@ -251,7 +273,7 @@ def verify() -> None:
             max_rp = np.maximum(max_rp, rp)
         pos, orn = p.getBasePositionAndOrientation(rid)
         rpy = np.degrees(p.getEulerFromQuaternion(orn))
-        # 全身 CoM
+        # whole-body CoM
         ms = [p.getDynamicsInfo(rid, -1)[0]] + \
              [p.getDynamicsInfo(rid, li)[0] for li in range(p.getNumJoints(rid))]
         cs = [pos] + [p.getLinkState(rid, li)[0]

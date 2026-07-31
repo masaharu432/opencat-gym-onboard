@@ -17,12 +17,13 @@ This product includes third-party material:
 2. OpenCat firmware for ESP32
    From: https://github.com/PetoiCamp/OpenCatEsp32  (commit 1a01f09)
    License: MIT, Copyright (c) 2021 Rongzhong Li
-   Used: firmware/ is that sketch (OpenCatEsp32.ino and src/), imported
-         unmodified and then modified by the commits that follow the import.
-         Its own LICENSE is kept at firmware/LICENSE.
-   firmware/src/ also carries libraries redistributed by Petoi (Adafruit
-   PWM Servo Driver, Adafruit NeoPixel, ICM42670, MPU6050 and others), each
-   under its own license as shipped in that repository.
+   Used: firmware/OpenCatEsp32/ is that sketch (OpenCatEsp32.ino and src/),
+         imported unmodified and then modified by the commits that follow
+         the import. Its own LICENSE is kept at
+         firmware/OpenCatEsp32/LICENSE.
+   firmware/OpenCatEsp32/src/ also carries libraries redistributed by Petoi
+   (Adafruit PWM Servo Driver, Adafruit NeoPixel, ICM42670, MPU6050 and
+   others), each under its own license as shipped in that repository.
 
 3. Measured mass properties
    From: https://github.com/MarcHesse/bittle-mujoco

@@ -85,15 +85,21 @@ def parse_rl_state(reply: bytes | str, with_seq: bool = False):
     by 10 to stay integral. Field count depends on firmware generation and
     command mode:
       13  pre-0006 plain V            (gx, gy)
-      14  pre-0006 + seq tag, OR 0006 plain V (gx, gy, gz)
-      15  0006 + seq tag
+      14  pre-gz + seq tag, OR the gz firmware's plain V (gx, gy, gz)
+      15  the gz firmware + seq tag
     The 14-field ambiguity is harmless: a seq tag is only echoed when the
-    host just sent one, and firmware 0006 makes that reply 15 fields, so a
-    14-field line is a seq echo exactly when the caller expects a seq. gz is
-    not surfaced yet (observation contract work pending); gyro is always
-    (gx, gy). The board also echoes the token on its own line and may
-    interleave unsolicited chatter (low-battery warnings, knock exceptions),
-    so the line is located by shape rather than by position.
+    host just sent one, and the gz firmware makes that reply 15 fields, so a
+    14-field line is a seq echo exactly when the caller expects a seq.
+
+    This function deliberately returns only (gx, gy): it is the reader for
+    the 246-float observation contract, which has no yaw-rate channel. It
+    does not fail on a gz-carrying reply, it just ignores the extra field.
+    Both bundled policies DO use gz (`gyro_z_in_obs: true`, 249 inputs) --
+    for those, use `parse_rl_state_gz` below, which returns gz separately.
+
+    The board also echoes the token on its own line and may interleave
+    unsolicited chatter (low-battery warnings, knock exceptions), so the
+    line is located by shape rather than by position.
 
     with_seq=True returns (joints, ypr, gyro, seq) where seq is the last
     field of a 14/15-field line, None on a 13-field line. Returns None if no

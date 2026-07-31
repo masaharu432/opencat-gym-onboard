@@ -55,7 +55,7 @@ walks. So it can be used as an answer key.
 into a phase-averaged table:
 
 ```
-$ python sim/extract_reference.py --mode joints --out reference/gait_kwkF.json
+$ python sim/extract_reference.py --mode joints --out sim/reference/gait_kwkF.json
 samples : 98 over 6.9 s
 period  : 1.470 s
 table   : 64 x 8, shoulders 14..75 deg, knees -12..33 deg
@@ -98,7 +98,7 @@ joint table through the simulator and phase-averaging the paw heights gives a
 reference *arc* for each foot:
 
 ```
-$ python sim/extract_reference.py --mode paw-height --out reference/pawh_kwkF.json
+$ python sim/extract_reference.py --mode paw-height --out sim/reference/pawh_kwkF.json
 front paw height: max 8.5mm  median 0.0mm
 duty per paw: [0.61, 0.63, 0.8, 0.79]
 ```
@@ -256,10 +256,20 @@ without those three terms, which is why both are bundled. In simulation:
 | stride period | 1.46 s | 1.45 s |
 | falls in 500 steps | 0 | 0 |
 
-The measured factory gait's roll peak-to-peak is 14.5 degrees. The straightness
-terms did not only straighten the path — they pulled the whole gait closer to
-the reference, which is what you would hope for if the yaw wandering and the
-rolling had a common cause.
+The measured factory gait's roll peak-to-peak is 14.5 degrees, so 02-straight's
+14.30 sits closer to it than 01-imitation's 19.40.
+
+Two things that table does **not** establish, and it is worth being explicit
+about both. First, it shows no straightening: `gait_stats.py` reports joint
+ranges, stride period and roll, not heading. Straightness was never evaluated
+for `01-imitation` on hardware (its `report.md` says so), and the untethered
+`02-straight` session produced no telemetry (§6), so there is no measured
+before-and-after on the quantity the terms were added for. Second, the two runs
+differ in training length as well as in reward — 2 M steps against 1 M — so the
+roll difference cannot be cleanly attributed to the three added terms. What can
+be said is that the recipe with the straightness terms produced a gait that
+walked straight on hardware for about 5 m; what cannot be said is by how much
+those terms improved anything.
 
 ---
 

@@ -1,11 +1,11 @@
-// On-board actor inference for patch 0003. Pure C++ -- no Arduino types --
-// so the identical file compiles in the WSL host test (hosttest/) and on
+// On-board actor inference. Pure C++ -- no Arduino types -- so the
+// identical file compiles in the host test (firmware/hosttest/) and on
 // the ESP32. Weights live in policyWeights.h as const arrays: on ESP32
 // const globals stay in flash (memory-mapped), costing no RAM; each call
 // streams them once, which is the dominant cost (~13 ms f32 / ~7 ms f16
 // estimated -- measured on-device by the 'yt' self-test).
 //
-// Task 9 perf note: on-device 'yt' measured 30.4 ms (f16) / 29.1 ms (f32)
+// Perf note: on-device 'yt' measured 30.4 ms (f16) / 29.1 ms (f32)
 // against a 25 ms control tick -- compute-bound (the naive -Os loop plus
 // per-element f16 decode), not flash-bandwidth-bound. The block below is
 // wrapped in its own optimize("O3") region (Arduino otherwise builds this
@@ -184,17 +184,14 @@ static void policyDense(const policy_w_t *W, const float *b, const float *x,
   }
 }
 
-// obs (POLICY_IN floats) -> deterministic action, clipped to [-1,1]. SB3
-// headers (no POLICY_TANH_OUT) leave the output dense linear, matching
-// SB3 predict()'s own [-1,1] box clip.
+// obs (POLICY_IN floats) -> deterministic action, clipped to [-1,1].
 //
-// patch 0007 (mjx migration): brax/mjx headers define POLICY_TANH_OUT 1
-// (policyWeights.h) because the trained policy's deterministic action is
-// tanh(loc) -- brax's NormalTanhDistribution squashes the output dense
-// through tanh before use (see mjx/export_mjx_policy_header.py). The clip
-// below is then a no-op (tanh already bounds to (-1,1)) but stays
-// unconditional since it is harmless either way. SB3 headers (no
-// POLICY_TANH_OUT define) keep hitting the #else branch unchanged.
+// Headers written by sim/export_weights.py never define POLICY_TANH_OUT, so
+// the output dense layer stays linear and the clip below reproduces SB3
+// predict()'s own [-1,1] box clip. The #ifdef exists for exporters whose
+// deterministic action is tanh(loc) rather than loc -- with it defined the
+// output layer gains a tanh and the clip becomes a harmless no-op. Nothing
+// in this repository defines it.
 static void policy_forward(const float obs[POLICY_IN], float act[POLICY_OUT]) {
   static float h1[POLICY_H1], h2[POLICY_H2];
   policyDense(POLICY_W1, POLICY_B1, obs, POLICY_H1, POLICY_IN, true, h1);

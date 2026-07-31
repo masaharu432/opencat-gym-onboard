@@ -1,7 +1,7 @@
-// C port of tools/bittle_obs.py (ObservationBuilder), fixed to the ONLY
+// C port of robot/observation.py (ObservationBuilder), fixed to the ONLY
 // deployed configuration: yaw_mode="zero", flip_roll=true, gyro in deg/s.
 // Verified to float32 precision against the Python original by
-// hosttest/test_obs.cpp; every constant below mirrors bittle_obs.py and
+// hosttest/test_obs.cpp; every constant below mirrors observation.py and
 // must not drift from it.
 //
 // Layout, no-gz (246 floats, obs_step):
@@ -10,19 +10,20 @@
 //   [4:6]  angular rate about x,y: deg/s -> sim sign -> rad/s -> *0.1 -> clip +-1
 //   [6:246] 30 blocks of 8 normalised joint angles, oldest first
 //
-// Layout, with-gz (247 floats, obs_step_gz -- imitAL2_1 onward,
-// gyro_z_in_obs=true, Task 10):
+// Layout, with-gz (247 floats, obs_step_gz -- models trained with
+// gyro_z_in_obs=true):
 //   [0:4]  quaternion, as above
 //   [4:7]  angular rate x,y,z: gx/gy sim-sign-flipped as above; gz is written
 //          UN-FLIPPED (the ObservationBuilder itself never flips gz -- the
 //          player already negated firmware gz before calling it, see
-//          run_policy_robot.py: `gyro = [gyro[0], gyro[1], -gz]`, hand-
+//          robot/run_policy.py: `gyro = [gyro[0], gyro[1], -gz]`, hand-
 //          verified corr -0.97 vs reported yaw). The caller here (policyLoop)
 //          must apply that same `-icm.gz_real` flip before calling
 //          obs_step_gz; this file only scales/clips whatever it is given.
 //   [7:247] 30 blocks of 8 normalised joint angles, oldest first
 //
-// Sign convention (measured 2026-07-28/29, analysis/ IMU reference):
+// Sign convention (measured on the robot 2026-07-28/29; the correlations
+// are quoted in docs/02-changes-from-opencat-gym.md):
 // firmware roll, gx, gy are ALL inverted vs the training sim -> negate.
 // gz is NOT inverted here -- see the with-gz layout note above.
 #pragma once
@@ -118,8 +119,8 @@ static void obs_step_gz(ObsState *st, const float joints_hw_deg[OBS_JOINTS],
                 gz_dps, 1, out);
 }
 
-// Phase-clock append for 248-dim models (imitG_1 onward). Mirrors
-// run_policy_robot.py: phi = (n_pred * dt / period) % 1, phi=0 on the FIRST
+// Phase-clock append for models trained with phase_in_obs. Mirrors
+// robot/run_policy.py: phi = (n_pred * dt / period) % 1, phi=0 on the FIRST
 // observation (pass the pre-increment step counter). Pure function, host-
 // tested against float64 references to 1e-5.
 static void obs_append_phase(float *tail2, int n_pred, float dt_s,
@@ -132,7 +133,7 @@ static void obs_append_phase(float *tail2, int n_pred, float dt_s,
 
 // RBJ biquad band-stop on the gyro observation (real-side standard: 6.3 Hz,
 // Q 1.6 -- kills the 5-8 Hz walking-vibration self-excitation loop). Port of
-// run_policy_robot.py's --gyro-notch; state primed to the first sample so
+// robot/run_policy.py's --gyro-notch; state primed to the first sample so
 // there is no startup transient.
 typedef struct { float b0, b1, b2, a1, a2; } NotchCoef;
 typedef struct { float x1, x2, y1, y2; int primed; } NotchState;
