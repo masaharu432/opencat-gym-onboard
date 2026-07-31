@@ -30,7 +30,12 @@ Debian と Ubuntu では、`python3 -m venv` を使う前に対応する `venv` 
 "ensurepip is not available" で落ちる。Windows なら `py -3.12 -m venv .venv` と
 `.venv\Scripts\activate`。
 
-ダウンロードが重いのは `torch`。`pybullet` は Linux ではソースからビルドされるので
+ダウンロードが重いのは `torch`。`requirements.txt` はデフォルトの PyPI ビルドではなく
+PyTorch の CPU 専用ホイールの索引を向いている
+（`--extra-index-url .../whl/cpu`、パッケージは `torch==2.13.0+cpu`）。この
+リポジトリの学習はすべて CPU で行う（`sim/train.py` は `device="cpu"` を固定して
+いる）ので、デフォルトの PyPI ホイールだと使われない CUDA/cuDNN/triton 系のパッケージが
+数 GB 分ついてくることになる。`pybullet` は Linux ではソースからビルドされるので
 C++ コンパイラが要る。Debian と Ubuntu なら `build-essential`。
 
 ### 確認

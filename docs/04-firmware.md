@@ -216,9 +216,15 @@ before optimisation — which is what "bit-identical decode" is supposed to mean
 
 The bundled `02-straight` policy (`model-e4c90c25`, 249 inputs) measures
 **24,082 µs**, roughly 0.9 ms of margin inside the 25,000 µs budget, at a
-float16 binary size of 1,599,120 bytes (81% of the application partition). The
-`yt` self-test reported `err 1.41e-04`, matching the host's float16 golden
-result exactly.
+float16 binary size of 1,599,120 bytes (81% of the application partition),
+measured with **ESP32 core 2.0.12**. The `yt` self-test reported
+`err 1.41e-04`, matching the host's float16 golden result exactly.
+
+The exact byte count moves by a few KB with the host OS and `arduino-cli`
+version even at the same core version: a clean-clone rebuild on Linux with
+`arduino-cli` 1.1.1 and the same ESP32 core 2.0.12 measured 1,595,273 bytes
+(also 81%). If your build lands within a few KB of either number, that is
+this effect, not a wrong core.
 
 Margin that thin is worth watching. If a tick overruns, the phase clock drifts
 away from real time, and the phase is part of the observation. The telemetry

@@ -33,8 +33,13 @@ installed first (`apt install python3.12-venv`); without it the first command
 fails with "ensurepip is not available". On Windows use
 `py -3.12 -m venv .venv` and `.venv\Scripts\activate`.
 
-`torch` is the large download here. `pybullet` builds from source on Linux, so
-a C++ compiler must be present; on Debian and Ubuntu that is `build-essential`.
+`torch` is the large download here. `requirements.txt` points it at PyTorch's
+CPU-only wheel index (`--extra-index-url .../whl/cpu`, package
+`torch==2.13.0+cpu`) rather than the default PyPI build: everything in this
+repository trains on CPU (`sim/train.py` pins `device="cpu"`), and the default
+PyPI wheel would otherwise pull several GB of CUDA/cuDNN/triton packages that
+are never used. `pybullet` builds from source on Linux, so a C++ compiler must
+be present; on Debian and Ubuntu that is `build-essential`.
 
 ### Check
 

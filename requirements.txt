@@ -1,8 +1,14 @@
 # Tested with Python 3.12.3.
+# CPU wheels only: sim/train.py pins device="cpu" and nothing in this repo
+# uses a GPU. The default PyPI build of torch pulls in several GB of unused
+# CUDA/cuDNN/triton packages; the line below routes torch to PyTorch's
+# CPU-only wheel index instead.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 gymnasium==1.3.0
 numpy==2.5.1
 pybullet==3.2.7
 stable-baselines3==2.9.0
-torch==2.13.0
+torch==2.13.0+cpu
 tensorboard==2.21.0
 pyserial==3.5   # robot/probe.py, robot/run_policy.py --serial
