@@ -22,7 +22,7 @@ URDF（`sim/models/bittle_esp32.urdf`）は無改変で再配布している。�
 
 ```
 $ python sim/gait_stats.py --model policies/02-straight/model.zip
-model    : .../policies/02-straight/model.zip (sha256 e4c90c25)
+model    : .../policies/02-straight/model.zip (sha256 c8211f15)
 steps    : 500 at 40 Hz (12.5 s), falls: 0
 reward   : 5996.9   forward: 1.35 m (0.108 m/s)
 

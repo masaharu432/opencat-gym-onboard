@@ -1,7 +1,16 @@
 # 02-straight — imitation baseline + yaw-rate penalty
 
-`model.zip` (sha256 `e4c90c25...`), `config.json` in this directory. This is
+`model.zip` (sha256 `c8211f15...`), `config.json` in this directory. This is
 the policy whose weights `firmware/OpenCatEsp32/src/policyWeights.h` carries.
+
+This `model.zip` is no longer byte-identical to the private training run's
+output because its `data` member's `tensorboard_log` field, which held the
+export machine's absolute path, was blanked before publishing -- changing
+the archive's sha256 (hence the id above) but not one byte of the policy
+weights, which `sim/export_weights.py` reproduces identically against the
+committed `policyWeights.h` (its `POLICY_MODEL_ID`, `model-e4c90c25`, is the
+older pre-laundering hash and was deliberately left as-is, since that
+header is what the firmware actually ships).
 
 ## What this policy is
 

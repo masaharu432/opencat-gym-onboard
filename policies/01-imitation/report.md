@@ -1,6 +1,13 @@
 # 01-imitation — factory-gait imitation baseline
 
-`model.zip` (sha256 `15b15413...`), `config.json` in this directory.
+`model.zip` (sha256 `9372f681...`), `config.json` in this directory.
+
+This `model.zip` is no longer byte-identical to the private training run's
+output because its `data` member's `tensorboard_log` field, which held the
+export machine's absolute path, was blanked before publishing -- changing
+the archive's sha256 (hence the id above) but not one byte of the policy
+weights, which `sim/export_weights.py` reproduces identically from the
+laundered file.
 
 ## What this policy is
 
