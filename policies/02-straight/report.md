@@ -7,10 +7,16 @@ This `model.zip` is no longer byte-identical to the private training run's
 output because its `data` member's `tensorboard_log` field, which held the
 export machine's absolute path, was blanked before publishing -- changing
 the archive's sha256 (hence the id above) but not one byte of the policy
-weights, which `sim/export_weights.py` reproduces identically against the
-committed `policyWeights.h` (its `POLICY_MODEL_ID`, `model-e4c90c25`, is the
-older pre-laundering hash and was deliberately left as-is, since that
-header is what the firmware actually ships).
+weights. `firmware/OpenCatEsp32/src/policyWeights.h` was regenerated from
+this laundered archive, so `sim/export_weights.py
+policies/02-straight/model.zip` still reproduces it byte-for-byte
+(`POLICY_MODEL_ID` here is `model-c8211f15`, matching).
+
+The untethered hardware session described in `docs/04-firmware.md` and this
+repository's README predates this laundering and was flashed from the
+pre-laundering archive, so it recorded the older id, `model-e4c90c25` --
+that id names the session, not what is committed here, and the weights
+between the two are byte-identical.
 
 ## What this policy is
 

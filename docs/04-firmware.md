@@ -220,6 +220,13 @@ float16 binary size of 1,599,120 bytes (81% of the application partition),
 measured with **ESP32 core 2.0.12**. The `yt` self-test reported
 `err 1.41e-04`, matching the host's float16 golden result exactly.
 
+`model-e4c90c25` names that hardware session specifically, not the archive
+in `policies/02-straight/` you'll find in this repository today: this
+model's `.zip` was stripped of the exporting machine's path before
+publishing, which changes its id (`sim/export_weights.py
+policies/02-straight/model.zip` now reports `model-c8211f15`, the id the
+committed `policyWeights.h` carries) without moving a single weight.
+
 The exact byte count moves by a few KB with the host OS and `arduino-cli`
 version even at the same core version: a clean-clone rebuild on Linux with
 `arduino-cli` 1.1.1 and the same ESP32 core 2.0.12 measured 1,595,273 bytes
