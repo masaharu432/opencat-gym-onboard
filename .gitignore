@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runs/
+tensorboard_logs/
+*.mp4
+firmware/hosttest/test_infer
+firmware/hosttest/test_infer_f16
+firmware/hosttest/test_obs

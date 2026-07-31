@@ -1,0 +1,31 @@
+opencat-gym-onboard
+Copyright (c) 2026 masaharu432
+Licensed under the MIT License (see LICENSE).
+
+This product includes third-party material:
+
+1. Bittle URDF and reward design
+   From: https://github.com/ger01d/opencat-gym  (commit 12b39ff)
+   License: MIT, Copyright (c) 2021 ger01d
+   Used: sim/models/bittle_esp32.urdf is redistributed unmodified.
+         sim/env.py adopts the reward constants (FAC_*, PENALTY_STEPS,
+         BOUND_ANG, STEP_ANGLE, ANG_FACTOR, the 30-step joint history) and the
+         is_fallen() criterion; each is credited at its definition.
+   This project is NOT a fork of opencat-gym. Its environment is an
+   independent implementation.
+
+2. OpenCat firmware for ESP32
+   From: https://github.com/PetoiCamp/OpenCatEsp32  (commit 1a01f09)
+   License: MIT, Copyright (c) 2021 Rongzhong Li
+   Used: firmware/ is that sketch (OpenCatEsp32.ino and src/), imported
+         unmodified and then modified by the commits that follow the import.
+         Its own LICENSE is kept at firmware/LICENSE.
+   firmware/src/ also carries libraries redistributed by Petoi (Adafruit
+   PWM Servo Driver, Adafruit NeoPixel, ICM42670, MPU6050 and others), each
+   under its own license as shipped in that repository.
+
+3. Measured mass properties
+   From: https://github.com/MarcHesse/bittle-mujoco
+   License: Apache-2.0
+   Used: sim/models/bittle.xml is redistributed as the source of the measured
+         mass properties; sim/models/port_inertia.py ports them into the URDF.
