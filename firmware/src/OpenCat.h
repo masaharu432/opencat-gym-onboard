@@ -330,6 +330,21 @@ bool newBoard = false;
 #define T_INDEXED_SIMULTANEOUS_BIN 'I'  // I jointIndex1 jointAngle1 jointIndex2 jointAngle2 ... e.g. I0 70 8 -20 9 -20
 #define T_JOINTS 'j'  // A single "j" returns all angles. "j Index" prints the joint's angle. e.g. "j 8" or "j11".
 #define T_JOYSTICK 'J'
+// LOCAL ADDITION for reinforcement-learning deployment. One line carrying
+// everything a policy step needs, so the control loop costs one serial round
+// trip rather than three:
+//   13 tab-separated ints = currentAng[8..15], ypr*10, gyro x,y *10
+// Deliberately 'V' and not ger01d's 'v': the payload differs (ypr instead of a
+// quaternion, plus the joint angles), so a host expecting ger01d's reply must
+// fail to find this rather than silently misparse it.
+#define T_RL_STATE 'V'
+bool rlActiveQ = false;  // true while an RL host streams V commands: suppress
+                         // the firmware's own fall-recovery reactions, which
+                         // would otherwise fight the external policy. Cleared
+                         // by T_REST ('d').
+bool rlSilentQ = false;  // one-shot: the current V command wants NO output at
+                         // all (not even the token echo); consumed at the
+                         // echo site in reaction()
 #define T_SKILL 'k'
 #define T_SKILL_DATA 'K'
 #define T_BALANCE_SLOPE 'l'           // change the slope of the balancing adjustment in roll and pitch directions. \

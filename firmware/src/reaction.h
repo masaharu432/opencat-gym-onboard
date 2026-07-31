@@ -14,7 +14,7 @@ void dealWithExceptions() {
     // && abs(xyzReal[2]) >= 20)) {
     //   delay(50);
     // }
-    if (imuException) {  // the gyro reaction switch can be toggled on/off by the 'g' token
+    if (imuException && !rlActiveQ) {  // the gyro reaction switch can be toggled on/off by the 'g' token; rlActiveQ: an external RL policy owns the joints
       switch (imuException) {
         case IMU_EXCEPTION_LIFTED:
           {
@@ -561,6 +561,7 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
         }
       case T_REST:
         {
+          rlActiveQ = false;  // hand the joints back to the firmware
           gyroBalanceQ = false;
           printToAllPorts('g');
           if (cmdLen == 0) {
@@ -589,6 +590,76 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           }
           break;
         }
+#ifdef T_RL_STATE
+      case T_RL_STATE:
+        {
+          // One line with everything an RL policy step needs, so the control
+          // loop costs a single round trip instead of three. At 115200 baud a
+          // round trip measured 14.2 ms against a 25 ms budget, so three of
+          // them cannot fit; see docs/superpowers/specs/2026-07-28-*.md.
+          //
+          // 13 tab-separated integers:
+          //   [0:8]   currentAng[8..15]  leg joint angles, degrees
+          //   [8:11]  ypr * 10           yaw, pitch, roll in 0.1 deg
+          //   [11:13] gyro x,y * 10      angular rate in 0.1 deg/s
+          //
+          // Scaled by 10 to stay integral (the same trick as ger01d's *1000)
+          // while keeping 0.1 deg resolution -- well under the 0.31 deg noise
+          // floor measured on this hardware.
+          //
+          // ypr is the global filled from icm.ypr with yaw already negated, in
+          // degrees. The host converts it to a quaternion; the ICM class does
+          // hold a Madgwick quaternion but it is private and in (w,x,y,z)
+          // order with an unverified frame convention, whereas the host-side
+          // conversion is checked against pybullet to 2e-16.
+          // snprintf into a stack buffer and write only to the USB serial:
+          // the String + printToAllPorts path measured ~9 ms slower per query
+          // because every reply was also pushed out on Serial2 (voice module).
+          char rl[104];
+          int off = 0;
+          for (byte i = 8; i < 16; i++)
+            off += snprintf(rl + off, sizeof(rl) - off, "%d\t", currentAng[i]);
+          for (byte i = 0; i < 3; i++)
+            off += snprintf(rl + off, sizeof(rl) - off, "%d\t", int(round(ypr[i] * 10)));
+#ifdef IMU_ICM42670
+          snprintf(rl + off, sizeof(rl) - off, "%d\t%d",
+                   int(round(icm.gx_real * 10)), int(round(icm.gy_real * 10)));
+#else
+          snprintf(rl + off, sizeof(rl) - off, "0\t0");
+#endif
+          // Optionally 8 int8 leg targets ride along ("V" + 8 bytes + '~'):
+          // one round trip carries the whole RL control step. The snapshot
+          // above was taken BEFORE applying, so the reply reports the
+          // pre-command state -- the simulator's observe-then-act semantics.
+          // Direct set, no interpolation: the policy moves <= ~2 deg/step, and
+          // transform()'s interpolation is what made the separate 'L' path
+          // cost ~19 ms per cycle.
+          //
+          // A 9th byte is a sequence tag (host encodes 128..191 so it can
+          // never alias the '~' terminator). It is echoed back as a 14th
+          // field so the host can pair replies with commands: one missed
+          // reply must not slip the pairing for the rest of the run.
+          //
+          // Exactly 8 bytes (no tag) = SILENT command: apply and print
+          // nothing, not even the token echo. Lets the host run
+          // fresh-observe (V~) + fire-and-forget command as two sends but a
+          // single round trip per control step.
+          if (cmdLen >= 9) {
+            off = strlen(rl);
+            snprintf(rl + off, sizeof(rl) - off, "\t%d", (uint8_t)newCmd[8]);
+          }
+          if (cmdLen >= 8) {
+            rlActiveQ = true;  // suppress fall-recovery reactions while streaming
+            for (byte i = 0; i < 8; i++)
+              calibratedPWM(8 + i, (int8_t)newCmd[i], 0);
+          }
+          if (cmdLen == 8)
+            rlSilentQ = true;  // checked (and cleared) at the token-echo site
+          else
+            PTL(rl);
+          break;
+        }
+#endif
         // case T_MELODY:
         //   {
         //     playMelody(melody1, sizeof(melody1) / 2);
@@ -1342,14 +1413,29 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
       //   strcpy(lastCmd, "up");
     }
 
-    if (token != T_SKILL || skill->period > 0) {  // it will change the token and affect strcpy(lastCmd, newCmd)
+    if ((token != T_SKILL || skill->period > 0)
+#ifdef T_RL_STATE
+        && !rlSilentQ  // a silent RL command suppresses even the token echo
+#endif
+    ) {                                           // it will change the token and affect strcpy(lastCmd, newCmd)
       printToAllPorts(token);                     // postures, gaits and other tokens can confirm completion by sending the token back
       if (lastToken == T_SKILL
           && (lowerToken == T_GYRO || lowerToken == T_INDEXED_SIMULTANEOUS_ASC || lowerToken == T_INDEXED_SEQUENTIAL_ASC
               || lowerToken == T_PAUSE || token == T_JOINTS || token == T_RANDOM_MIND || token == T_BALANCE_SLOPE
-              || token == T_ACCELERATE || token == T_DECELERATE || token == T_TILT))
+              || token == T_ACCELERATE || token == T_DECELERATE || token == T_TILT
+#ifdef T_RL_STATE
+              // Query-only V must not stop an ongoing gait; V with riding
+              // targets (cmdLen >= 8) must NOT resume the skill, or a posture
+              // skill like balance would overwrite the applied angles on the
+              // next loop.
+              || (token == T_RL_STATE && cmdLen < 8)
+#endif
+              ))
         token = T_SKILL;
     }
+#ifdef T_RL_STATE
+    rlSilentQ = false;  // one-shot; the next token echoes normally
+#endif
 #ifdef WEB_SERVER
     finishWebCommand();
 #endif

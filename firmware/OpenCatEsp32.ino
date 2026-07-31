@@ -31,7 +31,8 @@
 
 void setup() {
   // put your setup code here, to run once:
-  Serial.begin(115200);  // USB serial
+  Serial.begin(921600);  // USB serial. Raised from 115200: shaves the ~3.8 ms
+                         // wire time of a V reply; CH343 handles it fine.
   Serial.setTimeout(SERIAL_TIMEOUT);
   //  Serial1.begin(115200); //second serial port
   while (Serial.available() && Serial.read())
