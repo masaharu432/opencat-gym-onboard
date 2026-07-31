@@ -1,5 +1,7 @@
 # 03 — The physics model
 
+[日本語](ja/03-physics-model.md)
+
 The URDF this project inherited describes the robot's *shape* well and its
 *mass distribution* not at all. Every link carries a mass and a zero inertia
 tensor, which means PyBullet quietly computes the inertia from the collision

@@ -1,5 +1,7 @@
 # 02 — What changed from opencat-gym
 
+[日本語](ja/02-changes-from-opencat-gym.md)
+
 [ger01d/opencat-gym](https://github.com/ger01d/opencat-gym) is where this
 project started. It is not what this project runs. This document is the
 difference, and the reason for each piece of it.

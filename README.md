@@ -1,5 +1,7 @@
 # opencat-gym-onboard
 
+[日本語](README.ja.md)
+
 Reinforcement-learned walking for the Petoi Bittle X, from PyBullet training to
 inference running on the robot's own ESP32.
 
@@ -92,8 +94,8 @@ observation is, and the simulator conforms to it.
 | [docs/04-firmware.md](docs/04-firmware.md) | The `V` token, the IMU changes, and on-board inference |
 | [docs/05-training-story.md](docs/05-training-story.md) | How this got from "PPO does not walk" to a robot walking straight on its own, with references |
 
-Japanese versions of the README and of the five documents are a separate piece
-of work and are not in this repository yet.
+Japanese: [README.ja.md](README.ja.md), and the same five documents under
+[docs/ja/](docs/ja/).
 
 ## Licence and attribution
 

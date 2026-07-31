@@ -1,5 +1,7 @@
 # 04 — The firmware
 
+[日本語](ja/04-firmware.md)
+
 `firmware/OpenCatEsp32/` is Petoi's
 [OpenCatEsp32](https://github.com/PetoiCamp/OpenCatEsp32) sketch, imported
 verbatim at commit `1a01f09`, with this project's six changes stacked on top as

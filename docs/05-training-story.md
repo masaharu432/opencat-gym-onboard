@@ -1,5 +1,7 @@
 # 05 — How this policy was arrived at
 
+[日本語](ja/05-training-story.md)
+
 This is the reasoning trail, not a tutorial. It exists because the interesting
 part of this project was not the algorithm — it is stock PPO — but the sequence
 of things that had to be true before stock PPO produced a gait that survived

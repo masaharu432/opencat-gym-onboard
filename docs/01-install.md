@@ -1,5 +1,7 @@
 # 01 — Installing
 
+[日本語](ja/01-install.md)
+
 Two halves that can be installed independently:
 
 - the **Python side**, which trains policies and evaluates them in simulation.
