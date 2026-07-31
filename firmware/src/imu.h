@@ -510,7 +510,12 @@ void calibrateICM() {
 void icm42670Setup(bool calibrateQ = true) {
   PTLF("\nInitializing ICM42670...");
   icm.begin();
-  icm.init(200, 2, 250);
+  // patch 0005: gyro FSR 250 -> 2000 dps. Walking jerks saturated the gyro at
+  // +-250 dps, corrupting the Madgwick attitude briefly (the single-sample
+  // pitch spikes) and clipping the V gyro observation the sim never clips.
+  // gyro_ratio scales with the fsr argument, but the NVS gyro offsets are
+  // stored in RAW LSB -- run `gc` (flat, untouched) after flashing this.
+  icm.init(200, 2, 2000);
   // Wait icm to start
   delay(10);
 
