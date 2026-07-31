@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Freeze an ObservationBuilder scenario into C test vectors (obs_golden.h).
 
-The scenario exercises everything the firmware's observation port needs to
-match: reset tiling, the 2-step history cadence, the roll/gx/gy sign flips,
-yaw discarding, the gyro rad*0.1 scale AND its +-1 clip (a 700 dps sample).
-Deterministic, so the header is committed; regenerate only when
-robot/observation.py changes.
+The scenario exercises everything policyObs.h ports: reset tiling, the
+2-step history cadence, the roll/gx/gy sign flips, yaw discarding, the
+gyro rad*0.1 scale AND its +-1 clip (a 700 dps sample). Deterministic, so
+the header is committed; regenerate only when robot/observation.py changes.
 """
 from __future__ import annotations
 
@@ -78,8 +77,7 @@ def build_header() -> str:
 
     # gz scenario: ObservationBuilder(use_gz=True), gyro3 already carries the
     # player-side -gz flip (see scenario_gz docstring) -- mirrors deployment,
-    # where the firmware's inference loop passes -gz_real into the gz-aware
-    # observation step un-flipped again.
+    # where policyLoop passes -icm.gz_real into obs_step_gz un-flipped again.
     b_gz = ObservationBuilder(yaw_mode="zero", use_gz=True)
     b_gz.reset(REST, yaw_deg=123.0)
     rows_gz = []
@@ -113,8 +111,7 @@ def build_header() -> str:
         "// gz scenario (obs_step_gz, 247-wide): ObservationBuilder(use_gz=",
         "// True); GYRO3[k] already carries the player-side -gz flip, so it",
         "// is exactly what obs_step_gz's gz_dps argument should receive",
-        "// (obs_step_gz itself does not flip gz -- see the firmware's",
-        "// observation port).",
+        "// (obs_step_gz itself does not flip gz -- see policyObs.h).",
         f"#define OBS_GZ_GOLDEN_STEPS {len(rows_gz)}",
         "static const float OBS_GZ_GOLDEN_JOINTS[OBS_GZ_GOLDEN_STEPS][8] = {",
         *[f"  {{{f32(j)}}}," for j, _, _, _ in rows_gz],

@@ -16,7 +16,7 @@ selects at compile time (biases are always f32). It also embeds:
     order, dt
   - POLICY_MODEL_ID, a short content hash of the model file
   - 8 golden (obs, action) pairs from model.predict(deterministic=True),
-    for the host-side test AND the on-device self-test
+    for the host-side test AND the on-device self-test ('yt')
 
 Usage:
     export_weights.py sim/runs/smoke_1/model.zip
@@ -155,7 +155,7 @@ def build_header(model_path: pathlib.Path, notch_hz: float = 6.3,
         carr("float", "POLICY_B2", "[POLICY_H2]", _f32(b2)),
         carr("float", "POLICY_B3", "[POLICY_OUT]", _f32(b3)),
         "#ifdef POLICY_F16",
-        # aligned(4): the firmware's f16 fast path reinterprets each row as
+        # aligned(4): policyInfer.h's f16 fast path reinterprets each row as
         # uint32_t pairs via __builtin_assume_aligned(row, 4) -- that
         # assumption is only true if the array itself starts 4-byte aligned
         # (every row offset is then a multiple of 4 bytes because
