@@ -599,10 +599,15 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           // round trip measured 14.2 ms against a 25 ms budget, so three of
           // them cannot fit; see docs/superpowers/specs/2026-07-28-*.md.
           //
-          // 13 tab-separated integers:
+          // 14 tab-separated integers:
           //   [0:8]   currentAng[8..15]  leg joint angles, degrees
           //   [8:11]  ypr * 10           yaw, pitch, roll in 0.1 deg
-          //   [11:13] gyro x,y * 10      angular rate in 0.1 deg/s
+          //   [11:14] gyro x,y,z * 10    angular rate in 0.1 deg/s
+          //
+          // patch 0006: gz appended (raw icm.gz_real sign, NOT negated like
+          // yaw -- the host must verify the sign against d(yaw)/dt on
+          // hardware before feeding it to a policy). Hosts parsing 13 fields
+          // keep working if they split on tabs and ignore extras.
           //
           // Scaled by 10 to stay integral (the same trick as ger01d's *1000)
           // while keeping 0.1 deg resolution -- well under the 0.31 deg noise
@@ -616,7 +621,7 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           // snprintf into a stack buffer and write only to the USB serial:
           // the String + printToAllPorts path measured ~9 ms slower per query
           // because every reply was also pushed out on Serial2 (voice module).
-          char rl[104];
+          char rl[112];  // 14 fields: 8x joint(5) + 3x ypr(6) + 3x gyro(7) + nul
           int off = 0;
           for (byte i = 8; i < 16; i++)
             off += snprintf(rl + off, sizeof(rl) - off, "%d\t", currentAng[i]);
@@ -629,10 +634,11 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
             off += snprintf(rl + off, sizeof(rl) - off, "%d\t", int(round(med * 10)));
           }
 #ifdef IMU_ICM42670
-          snprintf(rl + off, sizeof(rl) - off, "%d\t%d",
-                   int(round(icm.gx_real * 10)), int(round(icm.gy_real * 10)));
+          snprintf(rl + off, sizeof(rl) - off, "%d\t%d\t%d",
+                   int(round(icm.gx_real * 10)), int(round(icm.gy_real * 10)),
+                   int(round(icm.gz_real * 10)));
 #else
-          snprintf(rl + off, sizeof(rl) - off, "0\t0");
+          snprintf(rl + off, sizeof(rl) - off, "0\t0\t0");
 #endif
           // Optionally 8 int8 leg targets ride along ("V" + 8 bytes + '~'):
           // one round trip carries the whole RL control step. The snapshot
@@ -643,9 +649,10 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           // cost ~19 ms per cycle.
           //
           // A 9th byte is a sequence tag (host encodes 128..191 so it can
-          // never alias the '~' terminator). It is echoed back as a 14th
-          // field so the host can pair replies with commands: one missed
-          // reply must not slip the pairing for the rest of the run.
+          // never alias the '~' terminator). It is echoed back as the LAST
+          // field (15th since patch 0006 added gz) so the host can pair
+          // replies with commands: one missed reply must not slip the
+          // pairing for the rest of the run.
           //
           // Exactly 8 bytes (no tag) = SILENT command: apply and print
           // nothing, not even the token echo. Lets the host run
