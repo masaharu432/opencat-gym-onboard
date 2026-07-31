@@ -61,12 +61,17 @@ import pybullet as p               # noqa: E402
 import pybullet_data               # noqa: E402
 
 from observation import (          # noqa: E402
-    ANG_FACTOR, BOUND_ANG, ObservationBuilder, SIM_TO_HW, SIZE_OBSERVATION,
+    ANG_FACTOR, BOUND_ANG, LENGTH_JOINT_HISTORY, ObservationBuilder,
+    SIM_TO_HW, SIZE_OBSERVATION,
 )
 
 # --- constants adopted from ger01d/opencat-gym @12b39ff (MIT) --------------
 # opencat_gym_env.py lines 9-38. They are the reward design this project
 # started from; the shaping knobs in Sim2RealConfig sit on top of them.
+# BOUND_ANG (:24), ANG_FACTOR (:26), LENGTH_JOINT_HISTORY (:35) and
+# SIZE_OBSERVATION (:39) belong to this block too, but are imported from
+# robot/observation.py above: they are the observation contract, and it is
+# defined once, there, so sim and deployment cannot drift apart.
 EPISODE_LENGTH = 250       # steps per episode
 PENALTY_STEPS = 2e6        # penalty ramps in as step_counter / PENALTY_STEPS
 FAC_MOVEMENT = 1000        # reward forward (x) movement
@@ -79,12 +84,9 @@ FAC_SMOOTH_2 = 1.0         # punish jerk, 2nd order
 FAC_CLEARANCE = 0.0        # foot-clearance credit toward PAW_Z_TARGET
 PAW_Z_TARGET = 0.005       # target paw height during swing [m]
 LENGTH_RECENT_ANGLES = 3   # recent-joint-angle buffer
-LENGTH_JOINT_HISTORY = 30  # joint angles kept in the observation; the copy
-                           # robot/observation.py builds the vector from is
-                           # the one deployment and this env actually share
+STEP_ANGLE = 11            # max commanded change per control step [deg] (:25)
 # --- end adopted constants ------------------------------------------------
 
-STEP_ANGLE = 11            # max commanded change per control step [deg]
 MOTOR_FORCE = 0.2                          # N*m, upstream's servo torque limit
 PHYSICS_HZ = 240                           # nominal substep rate
 # Upstream's reset pose: shoulders/hips at 50 deg, elbows/knees at 0.
