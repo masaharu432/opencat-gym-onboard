@@ -453,6 +453,11 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           break;
         }
 #endif
+      case T_POLICY:
+        {
+          policyToken(cmdLen ? newCmd[0] : '\0');
+          break;
+        }
       case T_GYRO:
       case T_RANDOM_MIND:
         {

@@ -368,6 +368,8 @@ bool rlSilentQ = false;  // one-shot: the current V command wants NO output at
 #define T_MEOW 'u'
 // #define T_SERVO_MICROSECOND 'w' // PWM width modulation
 #define T_WIFI_INFO 'w'
+#define T_POLICY 'y'  // on-board RL policy walking (patch 0003): 'y' start/stop, \
+                      // 'yt' golden-vector self-test, 'yq' telemetry toggle
 // #define T_XLEG 'x'
 #define T_LEARN 'x'
 #define T_RANDOM_MIND 'z'  // toggle random behaviors
@@ -644,6 +646,7 @@ int balanceSlope[2] = {1, 1};  // roll, pitch
 #ifdef NEOPIXEL_PIN
 #include "led.h"
 #endif
+#include "policyLoop.h"
 #include "reaction.h"
 #include "qualityAssurance.h"
 

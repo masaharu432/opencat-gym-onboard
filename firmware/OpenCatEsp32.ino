@@ -73,6 +73,7 @@ void loop() {
   playLight();
 #endif
   reaction();
+  policyLoop();  // patch 0003: on-board RL policy state machine (no-op when idle)
 
 #ifdef WEB_SERVER
   WebServerLoop();  // 处理异步Web请求
