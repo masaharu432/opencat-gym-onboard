@@ -5,6 +5,12 @@
 bool calibrateQ = false;
 float ypr[3];
 float previous_ypr[3];
+// patch 0004: last 3 attitude samples per axis at the IMU update rate. The V
+// token reports the per-axis median, which removes the single-update Euler
+// transients (+-50..90 deg for one sample) seen under walking vibration.
+// The firmware's own consumers keep reading the unfiltered ypr[].
+float yprHist[3][3];
+byte yprHistIdx = 0;
 #define IMU_SKIP 1
 #define IMU_SKIP_MORE 23  // use prime number to avoid repeatly skipping the same joint
 #define ARX xyzReal[0]
@@ -651,6 +657,11 @@ bool readIMU() {
       }
     }
 #endif
+    if (updated) {  // patch 0004: advance the attitude history ring
+      yprHistIdx = (yprHistIdx + 1) % 3;
+      for (byte i = 0; i < 3; i++)
+        yprHist[i][yprHistIdx] = ypr[i];
+    }
     imuLockI2c = false;
     return updated;
   } else {

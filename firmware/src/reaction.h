@@ -620,8 +620,14 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           int off = 0;
           for (byte i = 8; i < 16; i++)
             off += snprintf(rl + off, sizeof(rl) - off, "%d\t", currentAng[i]);
-          for (byte i = 0; i < 3; i++)
-            off += snprintf(rl + off, sizeof(rl) - off, "%d\t", int(round(ypr[i] * 10)));
+          for (byte i = 0; i < 3; i++) {
+            // patch 0004: per-axis median of the last 3 IMU updates -- kills
+            // the single-sample Euler spikes without adding lag on monotone
+            // motion. Only the V report is filtered; ypr[] itself is untouched.
+            float m0 = yprHist[i][0], m1 = yprHist[i][1], m2 = yprHist[i][2];
+            float med = max(min(m0, m1), min(max(m0, m1), m2));
+            off += snprintf(rl + off, sizeof(rl) - off, "%d\t", int(round(med * 10)));
+          }
 #ifdef IMU_ICM42670
           snprintf(rl + off, sizeof(rl) - off, "%d\t%d",
                    int(round(icm.gx_real * 10)), int(round(icm.gy_real * 10)));
