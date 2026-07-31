@@ -5,3 +5,4 @@ pybullet==3.2.7
 stable-baselines3==2.9.0
 torch==2.13.0
 tensorboard==2.21.0
+pyserial==3.5   # robot/probe.py, robot/run_policy.py --serial

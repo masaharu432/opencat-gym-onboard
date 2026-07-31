@@ -1793,7 +1793,7 @@ def test_hind_speed_penalty() -> None:
 
 def test_gyro_notch_filter() -> None:
     """gyro_notch_hz applies the SAME RBJ biquad band-stop the robot player
-    runs (--gyro-notch, run_policy_robot.py): the real-side notch at 6.3 Hz
+    runs (--gyro-notch, robot/run_policy.py): the real-side notch at 6.3 Hz
     (Q 1.6) is the standard anti-vibration filter, so training must see the
     filtered gyro too or the observation contracts diverge. Checked by
     feeding a synthetic gyro sinusoid through the telemetry path: the 6.3 Hz
