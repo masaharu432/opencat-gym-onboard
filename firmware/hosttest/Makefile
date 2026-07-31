@@ -1,6 +1,6 @@
 # Host-side verification of the on-board policy code (WSL g++).
 # The SAME headers the firmware compiles are included from the sketch tree.
-SRC := ../src
+SRC := ../OpenCatEsp32/src
 CXXFLAGS := -O2 -Wall -Wextra -I$(SRC) -I.
 
 all: test_infer test_infer_f16 test_obs

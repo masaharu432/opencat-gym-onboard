@@ -11,7 +11,7 @@ param(
 # compile step and upload a binary that is older than the source tree.
 # Prerequisite: $Port must be free (stop any bridge/policy-runner script
 # that holds the serial port open before running this).
-$Sketch = $PSScriptRoot  # this script lives next to OpenCatEsp32.ino
+$Sketch = Join-Path $PSScriptRoot 'OpenCatEsp32'  # sketch dir must match its .ino's basename
 if (-not $BuildDir) {
   $BuildDir = if ($F32) { Join-Path $env:TEMP 'bittle-build-factory-f32' }
               else      { Join-Path $env:TEMP 'bittle-build-factory' }

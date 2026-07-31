@@ -2,8 +2,9 @@
 """Export an SB3 PPO actor as a C header for on-board inference.
 
 Reads model.zip and the config.json beside it; writes policyWeights.h
-(default: firmware/src/policyWeights.h -- generated, not committed there:
-the firmware build in this repo expects it to exist before it will compile).
+(default: firmware/OpenCatEsp32/src/policyWeights.h -- generated, not
+committed there: the firmware build in this repo expects it to exist before
+it will compile).
 
 The header carries BOTH float32 and float16 weight images; -DPOLICY_F16
 selects at compile time (biases are always f32). It also embeds:
@@ -35,7 +36,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_OUT = ROOT / "firmware" / "src" / "policyWeights.h"
+DEFAULT_OUT = ROOT / "firmware" / "OpenCatEsp32" / "src" / "policyWeights.h"
 N_GOLDEN = 8
 SIZE_OBSERVATION = 246
 STEP_ANGLE_DEG = 11.0   # the robot player's command-integration path
