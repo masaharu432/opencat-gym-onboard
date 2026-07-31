@@ -245,10 +245,11 @@ bool lowBattery() {
         PT(voltage);
         PTLF("V. The robot won't move.");
         PTLF("Long-press the battery's button to turn it on!");
+        if (voltage > NO_BATTERY_VOLTAGE2  // battery present but low; stay silent when USB-only (battery switched off on purpose)
 #ifdef I2C_EEPROM_ADDRESS
-        if (i2c_eeprom_read_byte(EEPROM_BOOTUP_SOUND_STATE))
+            && i2c_eeprom_read_byte(EEPROM_BOOTUP_SOUND_STATE))
 #else
-        if (config.getBool("bootSndState", 1))
+            && config.getBool("bootSndState", 1))
 #endif
           playMelody(melodyLowBattery, sizeof(melodyLowBattery) / 2);
       }
