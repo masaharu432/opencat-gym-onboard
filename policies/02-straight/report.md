@@ -1,0 +1,76 @@
+# 02-straight — imitation baseline + yaw-rate penalty
+
+`model.zip` (sha256 `e4c90c25...`), `config.json` in this directory. This is
+the policy whose weights `firmware/OpenCatEsp32/src/policyWeights.h` carries.
+
+## What this policy is
+
+The same imitation-of-factory-gait recipe as `policies/01-imitation`
+(same observation, same imitation reward, same paw-track and hind-speed
+shaping), trained for fewer steps but with two extra reward terms added on
+top: `yaw_rate_penalty` and `front_stance_speed_penalty`. Those are the only
+substantive differences from 01-imitation, and they are exactly the terms
+that make the robot walk straight instead of drifting in yaw. Everything
+else in this config is unchanged from the baseline recipe.
+
+## Training configuration (the terms that matter)
+
+- `steps`: 1,000,000
+- `net_arch`: [256, 256]
+- Observation: 249-dim = 246 base + 1 (`gyro_z_in_obs`) + 2 (`phase_in_obs`)
+  -- identical shape to 01-imitation
+- Same imitation core as 01-imitation: `rsi: true`, `imitation_weight: 10.0`,
+  `imitation_sigma_deg: 25.0`, `paw_track_penalty: 6.0`,
+  `paw_track_below_only: true`, `hind_speed_penalty: 0.5`,
+  `contact_force_penalty: 0.5`, `contact_penalty: 1.0`
+- **Added, not present in 01-imitation**:
+  - `yaw_rate_penalty: 0.1` -- penalizes sustained yaw angular velocity
+  - `front_stance_speed_penalty: 0.5` -- penalizes a front paw moving fast
+    while it should be planted (stance phase)
+  - `front_mirror_penalty: 0.5` -- penalizes the two front legs moving
+    asymmetrically, which otherwise shows up as a yaw torque
+
+## Simulated gait statistics (`sim/gait_stats.py`)
+
+```
+steps    : 500 at 40 Hz (12.5 s), falls: 0
+reward   : 5996.9   forward: 1.35 m (0.108 m/s)
+
+  metric                  policy           kwkF    tol  verdict
+  shoulder range     5.0 .. 77.0   14.0 .. 75.0   20.0  ok
+  knee range       -15.0 .. 33.0  -13.0 .. 33.0   20.0  ok
+  stride period             1.45           1.46    0.5  ok
+  roll p2p                 14.30          14.50   10.0  ok
+
+verdict  : within kwkF envelope
+```
+
+No falls; joint ranges, stride and roll p2p all within tolerance of the
+factory-gait baseline, and roll p2p (14.30 deg) sits much closer to the
+14.50 deg baseline than 01-imitation's 19.40 deg -- consistent with the
+added straightness terms tightening the gait as well as the heading.
+
+## Real-robot results
+
+Run `20260731-22`: the first **untethered** session on the physical robot
+-- triggered over BLE plus the phone control app, no USB connection, no
+tethered logging. Firmware `1a01f09` with patches 0001..0007 (adds the
+gyro notch filter, attitude gating, and gz sign-flip on the C side).
+Inference ran fully on-board in float16; the on-device self-test measured
+24.1 ms against a 25 ms per-step budget.
+
+- Wood floor: a 7 s and a 9 s take both completed, walking straight. A
+  single forward stumble occurred around the 10 s mark in one take; a
+  phase-desynchronization hypothesis for that stumble was raised and then
+  rejected after a subsequent clean 5 m walk.
+- Acrylic floor: four takes of 7.5 s (about 4 s of actual walking each) all
+  completed without incident.
+- The operator then drove the robot continuously from the phone app for
+  roughly 5 m (about 50 s) with no breakdown -- the run record calls this
+  the point the policy was judged ready for real deployment.
+- This was the first untethered session in which a policy meeting every
+  target objective (imitation + straightness) was demonstrated on hardware.
+
+No quantitative stride-length or yaw-drift telemetry exists for this run
+(it was untethered, so no serial log was captured); the results above are
+what the private run record actually states, not a reconstruction.

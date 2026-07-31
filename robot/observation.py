@@ -431,9 +431,15 @@ def test_roll_flip_matches_hand_measurement() -> None:
 def test_policy_accepts_it() -> None:
     """The real check: does the trained model consume this without complaint?
 
-    Loads the first bundled checkpoint under policies/*/model.zip (repo
-    root); skips gracefully if none has been added yet.
+    Loads every bundled checkpoint under policies/*/model.zip (repo root);
+    skips gracefully if none has been added yet. Each policy's config.json
+    says whether it was trained with gyro_z_in_obs and/or phase_in_obs
+    (imitG_1 onward); the observation built here must match, exactly as
+    run_policy.py assembles it for the real robot: the builder's 246 (247
+    with gz), then [sin 2*pi*phi, cos 2*pi*phi] appended when phase_in_obs,
+    phi = 0 at the first policy step.
     """
+    import json
     import pathlib
     from stable_baselines3 import PPO
     repo_root = pathlib.Path(__file__).resolve().parent.parent
@@ -442,18 +448,31 @@ def test_policy_accepts_it() -> None:
         print(f"  SKIP: no policies/*/model.zip under {repo_root} "
               f"(bundled policies have not been added yet)")
         return
-    model_path = candidates[0]
-    model = PPO.load(str(model_path), device="cpu")
-    exp = model.observation_space.shape
-    assert exp == (SIZE_OBSERVATION,), f"policy wants {exp}, we build {SIZE_OBSERVATION}"
-    b = ObservationBuilder()
-    rest = [74, 74, 74, 74, -56, -56, -56, -56]
-    b.reset(rest)
-    obs = b.step(rest, (100.0, -3.4, -3.2), (2.0, -1.0))
-    action, _ = model.predict(obs, deterministic=True)
-    assert action.shape == (8,), action.shape
-    assert np.all(np.isfinite(action))
-    print(f"  policy consumed a real-shaped observation, action={np.round(action,3)}")
+    for model_path in candidates:
+        cfg_file = model_path.parent / "config.json"
+        cfg = json.loads(cfg_file.read_text()) if cfg_file.exists() else {}
+        use_gz = bool(cfg.get("gyro_z_in_obs"))
+        phase_in_obs = bool(cfg.get("phase_in_obs"))
+        obs_dim = SIZE_OBSERVATION + (1 if use_gz else 0) + (2 if phase_in_obs else 0)
+
+        model = PPO.load(str(model_path), device="cpu")
+        exp = model.observation_space.shape
+        assert exp == (obs_dim,), (
+            f"{model_path}: policy wants {exp}, we build {obs_dim} "
+            f"(gyro_z_in_obs={use_gz}, phase_in_obs={phase_in_obs})")
+
+        b = ObservationBuilder(use_gz=use_gz)
+        rest = [74, 74, 74, 74, -56, -56, -56, -56]
+        b.reset(rest)
+        gyro = (2.0, -1.0, 0.5) if use_gz else (2.0, -1.0)
+        obs = b.step(rest, (100.0, -3.4, -3.2), gyro)
+        if phase_in_obs:
+            obs = np.concatenate([obs, [0.0, 1.0]])  # sin/cos of phi=0
+        action, _ = model.predict(obs, deterministic=True)
+        assert action.shape == (8,), action.shape
+        assert np.all(np.isfinite(action))
+        print(f"  {model_path.parent.name}: policy consumed a "
+              f"{obs_dim}-float observation, action={np.round(action, 3)}")
 
 
 if __name__ == "__main__":
