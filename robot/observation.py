@@ -38,7 +38,10 @@ import math
 
 import numpy as np
 
-# Mirrored from repos/opencat-gym/opencat_gym_env.py -- these must not drift.
+# ger01d/opencat-gym @12b39ff, opencat_gym_env.py:24-39 (BOUND_ANG,
+# ANG_FACTOR, LENGTH_JOINT_HISTORY, SIZE_OBSERVATION). Defined once, here;
+# sim/env.py imports these constants from this module rather than
+# redefining them, so they cannot drift apart within this repo.
 BOUND_ANG = 110           # deg; joint normalisation divisor
 ANG_FACTOR = 0.1          # angular velocity scale before clipping
 LENGTH_JOINT_HISTORY = 30
@@ -46,7 +49,8 @@ N_JOINTS = 8
 SIZE_OBSERVATION = LENGTH_JOINT_HISTORY * N_JOINTS + 6   # 246
 
 # Hardware joint order (firmware indices 8..15) -> simulation order.
-# From the mapping table in opencat_gym_env_sim2real.py:
+# ger01d/opencat-gym-sim2real @18764ab, opencat_gym_env_sim2real.py:238-260
+# (read_robot_state(), the HARDWARE -> SIMULATION mapping table):
 #   HARDWARE --> SIMULATION: HARDWAREVECTOR[0, 4, 1, 5, 2, 6, 3, 7]
 HW_TO_SIM = [0, 4, 1, 5, 2, 6, 3, 7]
 SIM_TO_HW = [0, 2, 4, 6, 1, 3, 5, 7]
@@ -200,7 +204,8 @@ class ObservationBuilder:
         """Prime the history the way the reference does: tile the current pose.
 
         `jointAngles_history = np.tile(jointAngles, 30)` in
-        opencat_gym_env_sim2real.reset().
+        ger01d/opencat-gym-sim2real @18764ab, opencat_gym_env_sim2real.py:139
+        (reset()).
         """
         self.step_counter = 0
         self._yaw_ref = float(yaw_deg)
@@ -283,7 +288,8 @@ def test_quaternion_matches_pybullet() -> None:
 def test_reference_bug_is_reproduced() -> None:
     """Show the reference pipeline collapses the quaternion, and that we do not.
 
-    opencat_gym_env_sim2real.read_robot_state():
+    ger01d/opencat-gym-sim2real @18764ab, opencat_gym_env_sim2real.py:215
+    (read_robot_state()):
         state_robot = np.deg2rad(np.fromstring(raw, sep='\\t'))
         state_robot = concat((state_robot[0:4]/1000, clip(state_robot[4:]*0.1)))
     with firmware printing q*1000 -> q * pi/180.
@@ -423,14 +429,20 @@ def test_roll_flip_matches_hand_measurement() -> None:
 
 
 def test_policy_accepts_it() -> None:
-    """The real check: does the trained model consume this without complaint?"""
+    """The real check: does the trained model consume this without complaint?
+
+    Loads the first bundled checkpoint under policies/*/model.zip (repo
+    root); skips gracefully if none has been added yet.
+    """
     import pathlib
     from stable_baselines3 import PPO
-    model_path = (pathlib.Path(__file__).parent
-                  / "../../repos/opencat-gym/trained/trained_agent_PPO.zip").resolve()
-    if not model_path.exists():
-        print(f"  SKIP: {model_path} not found")
+    repo_root = pathlib.Path(__file__).resolve().parent.parent
+    candidates = sorted(repo_root.glob("policies/*/model.zip"))
+    if not candidates:
+        print(f"  SKIP: no policies/*/model.zip under {repo_root} "
+              f"(bundled policies have not been added yet)")
         return
+    model_path = candidates[0]
     model = PPO.load(str(model_path), device="cpu")
     exp = model.observation_space.shape
     assert exp == (SIZE_OBSERVATION,), f"policy wants {exp}, we build {SIZE_OBSERVATION}"
