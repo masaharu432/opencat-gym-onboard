@@ -18,6 +18,15 @@ pre-laundering archive, so it recorded the older id, `model-e4c90c25` --
 that id names the session, not what is committed here, and the weights
 between the two are byte-identical.
 
+[![02-straight walking in simulation](../../docs/media/sim-02-straight.jpg)](../../docs/media/sim-02-straight.mp4)
+
+The clip above is the simulated rollout behind the numbers in this report —
+illustrative, not a measurement; see
+[docs/05-training-story.md](../../docs/05-training-story.md) for the
+before/after against `01-imitation`. The untethered hardware session
+described below has its own footage in the repository root
+[README](../../README.md).
+
 ## What this policy is
 
 The same imitation-of-factory-gait recipe as `policies/01-imitation`

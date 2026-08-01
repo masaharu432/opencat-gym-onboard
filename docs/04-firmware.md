@@ -221,9 +221,8 @@ Result: **22,826 µs**, a 25% reduction, and the golden error was *identical* to
 before optimisation — which is what "bit-identical decode" is supposed to mean.
 
 The bundled `02-straight` policy (`model-e4c90c25`, 249 inputs) measures
-**24,082 µs**, roughly 0.9 ms of margin inside the 25,000 µs budget, at a
-float16 binary size of 1,599,120 bytes (81% of the application partition),
-measured with **ESP32 core 2.0.12**. The `yt` self-test reported
+**24,082 µs** on hardware, roughly 0.9 ms of margin inside the 25,000 µs
+budget, measured with **ESP32 core 2.0.12**. The `yt` self-test reported
 `err 1.41e-04`, matching the host's float16 golden result exactly.
 
 `model-e4c90c25` names that hardware session specifically, not the archive
@@ -233,11 +232,21 @@ publishing, which changes its id (`sim/export_weights.py
 policies/02-straight/model.zip` now reports `model-c8211f15`, the id the
 committed `policyWeights.h` carries) without moving a single weight.
 
-The exact byte count moves by a few KB with the host OS and `arduino-cli`
-version even at the same core version: a clean-clone rebuild on Linux with
-`arduino-cli` 1.1.1 and the same ESP32 core 2.0.12 measured 1,595,273 bytes
-(also 81%). If your build lands within a few KB of either number, that is
-this effect, not a wrong core.
+The float16 binary size moves by a few KB with the host OS and `arduino-cli`
+version, even at the same ESP32 core, so here it is on both toolchains this
+project has actually built with, each labelled:
+
+| Toolchain | Binary | Sketch | RAM |
+|---|---:|---:|---:|
+| Windows, `arduino-cli` 1.5.1 | 1,599,136 bytes (81%) | 1,593,385 bytes (81%) | 54,992 bytes (16%) |
+| Linux, `arduino-cli` 1.1.1 | 1,595,273 bytes (81%) | — | — |
+
+The Windows row is `flash.ps1 -CompileOnly`'s own printout, compiling today's
+`policies/02-straight` (`model-c8211f15`) — that command has been run and
+verified by execution, on the toolchain [01-install.md](01-install.md) pins.
+The Linux row is a clean-clone rebuild from an earlier session that did not
+print a separate sketch/RAM line. If your build lands within a few KB of
+whichever row matches your platform, that is this effect, not a wrong core.
 
 Margin that thin is worth watching. If a tick overruns, the phase clock drifts
 away from real time, and the phase is part of the observation. The telemetry

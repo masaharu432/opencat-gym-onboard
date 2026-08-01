@@ -159,7 +159,7 @@ obs port PASS: max abs err 4.899e-06 (tol 1.0e-05) over 10 steps
 
 | 項目 | バージョン | 備考 |
 |---|---|---|
-| arduino-cli | 1.1.1 | `latest` は rc に転送されるので、必ず固定する |
+| arduino-cli | 1.5.1 | `latest` は rc に転送されるので、必ず固定する |
 | ESP32 core | 2.0.12 ちょうど | 2.0.13 以降はこの基板で起動しない。3.x は非互換 |
 | ArduinoJson | 7.4.3 | sketch は v7 の `JsonDocument` API を使う。6.x ではコンパイルが通らない |
 | MU Vision Sensor 3 | 1.2.2 | ライブラリインデックスに無い。<https://github.com/mu-opensource/MuVisionSensor3> から手動で入れる |
@@ -233,6 +233,12 @@ cd firmware
 .\flash.ps1 -CompileOnly            # build only, print the binary size
 .\flash.ps1 -Port COM4              # build and upload
 ```
+
+`-CompileOnly` は上のツールチェーンだけで動き、ロボットは要らない。これは実行して
+検証済みである。Windows・`arduino-cli` 1.5.1 で、重みヘッダの前提条件を強制し、
+これから書き込むモデル ID を表示し、1,599,136 バイトのバイナリを作った（ツールチェーン
+ごとのサイズは [04-firmware.md](04-firmware.md) 参照）。`-Port COM4` での書き込みと、
+下にある基板上の `yt` 自己テストは**実機依存**である。ロボットが手元に無いと検証できない。
 
 既定のビルドは重みを float16 に量子化する（`-DPOLICY_F16`）。`-F32` を付けると
 フル精度版になる。A/B には有用だが、このハードウェアでは 40 Hz の予算に収まらない。

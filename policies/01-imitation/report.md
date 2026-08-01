@@ -9,6 +9,13 @@ the archive's sha256 (hence the id above) but not one byte of the policy
 weights, which `sim/export_weights.py` reproduces identically from the
 laundered file.
 
+[![01-imitation walking in simulation](../../docs/media/sim-01-imitation.jpg)](../../docs/media/sim-01-imitation.mp4)
+
+The clip above is the simulated rollout behind the numbers in this report —
+illustrative, not a measurement; see
+[docs/05-training-story.md](../../docs/05-training-story.md) for the
+before/after against `02-straight`.
+
 ## What this policy is
 
 An imitation-learning baseline: the reward tracks a reference trajectory

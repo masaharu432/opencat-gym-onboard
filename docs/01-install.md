@@ -167,7 +167,7 @@ the factory firmware; that document explains what the changes are and why.
 
 | Item | Version | Note |
 |---|---|---|
-| arduino-cli | 1.1.1 | `latest` redirects to release candidates; pin it |
+| arduino-cli | 1.5.1 | `latest` redirects to release candidates; pin it |
 | ESP32 core | 2.0.12 exactly | 2.0.13 and later do not boot on this board; 3.x is incompatible |
 | ArduinoJson | 7.4.3 | the sketch uses the v7 `JsonDocument` API; 6.x will not compile |
 | MU Vision Sensor 3 | 1.2.2 | not in the library index; install by hand from <https://github.com/mu-opensource/MuVisionSensor3> |
@@ -241,6 +241,14 @@ cd firmware
 .\flash.ps1 -CompileOnly            # build only, print the binary size
 .\flash.ps1 -Port COM4              # build and upload
 ```
+
+`-CompileOnly` needs only the toolchain above, not the robot, and has been
+verified by execution on Windows with `arduino-cli` 1.5.1: it enforced the
+weights-header precondition, printed the model id it was about to flash, and
+produced a 1,599,136-byte binary (see [04-firmware.md](04-firmware.md) for
+the toolchain-by-toolchain sizes). Uploading with `-Port COM4` and the
+on-board `yt` self-test below are **hardware-gated** — they need the robot in
+hand and remain unverified without it.
 
 The default build quantises the weights to float16 (`-DPOLICY_F16`). `-F32`
 builds the full-precision variant, which is useful for an A/B but does not fit

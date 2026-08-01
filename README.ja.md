@@ -54,6 +54,24 @@ ESP32 の上で走らせる。`y` トークンを送れば、ループに PC を
 対してコンパイルし、突き合わせている。
 [docs/ja/02-changes-from-opencat-gym.md](docs/ja/02-changes-from-opencat-gym.md) を参照。
 
+## 歩くところを見る
+
+上の 3 番目の主張は、コードを読むだけでは確かめようがないものである。テザーなし、
+ループに PC を挟まない、推論はロボット自身の ESP32 の上。それを収めたのがこれで、
+`policies/02-straight` をテザーなしで走らせている。
+
+[![Bittle がテザーなしで歩く様子（横から）](docs/media/onboard-untethered-side.jpg)](docs/media/onboard-untethered-side.mp4)
+[![Bittle がテザーなしで歩く様子（斜め上から。BLE の LED が点灯し、USB ケーブルが無いのが分かる）](docs/media/onboard-untethered-topdiag.jpg)](docs/media/onboard-untethered-topdiag.mp4)
+
+このランでの実測値: 40 Hz ティックの 25 ms 予算に対して推論 24.1 ms、約 5 m を
+約 50 s で破綻なく走破。上の 2 本はどちらもそのセッションからの短い抜粋で、数字は
+セッション全体のものであり、この抜粋だけの数字ではない。
+
+`01-imitation` と `02-straight` の背後にある学習時の 2 本のシミュレーション —
+直進性の項を足す前後 — は
+[docs/ja/05-training-story.md](docs/ja/05-training-story.md)
+に、それが説明する数字のすぐそばに置いてある。
+
 ## クイックスタート
 
 学習済みポリシーを 2 本同梱してあるので、実機も学習もなしで、まず何かが動くところまで

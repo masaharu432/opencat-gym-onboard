@@ -219,7 +219,13 @@ duty per paw: [0.61, 0.63, 0.8, 0.79]
 である。
 
 `policies/01-imitation` と `policies/02-straight` は、この 3 項がある / 無いだけの同じ
-レシピであり、両方を同梱してあるのはそのためである。シミュレーションでは:
+レシピであり、両方を同梱してあるのはそのためである。シミュレーションでの前後:
+
+[![シミュレーション中の 01-imitation の歩行（直進性の項なし）](../media/sim-01-imitation.jpg)](../media/sim-01-imitation.mp4)
+[![シミュレーション中の 02-straight の歩行（ヨー角速度ペナルティとミラーペナルティあり）](../media/sim-02-straight.jpg)](../media/sim-02-straight.mp4)
+
+これらは例示であって測定ではない — 下の表のすぐあとの 2 点の但し書きを参照。
+シミュレーションでは:
 
 | | 01-imitation | 02-straight |
 |---|---:|---:|

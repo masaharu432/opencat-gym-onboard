@@ -55,6 +55,25 @@ and the firmware's `policyObs.h` is a C port of it that is compiled and checked
 against goldens exported from that same Python. See
 [docs/02-changes-from-opencat-gym.md](docs/02-changes-from-opencat-gym.md).
 
+## Seeing it walk
+
+The claim in point 3 above is the one nobody can check by reading code: no
+tether, no PC in the loop, inference running on the robot's own ESP32. Here it
+is, untethered, running `policies/02-straight`:
+
+[![Bittle walking untethered, side view](docs/media/onboard-untethered-side.jpg)](docs/media/onboard-untethered-side.mp4)
+[![Bittle walking untethered, top-diagonal view showing the lit BLE LED and no USB cable](docs/media/onboard-untethered-topdiag.jpg)](docs/media/onboard-untethered-topdiag.mp4)
+
+Measured on that run: 24.1 ms of inference against the 25 ms budget of a 40 Hz
+tick, and roughly 5 m covered in about 50 s with no breakdown. Both clips are
+short cuts from that session; the numbers above describe the whole run, not
+just the clip.
+
+The two training-time simulations behind `01-imitation` and `02-straight` —
+the before/after of adding the straightness terms — are in
+[docs/05-training-story.md](docs/05-training-story.md), next to the numbers
+they illustrate.
+
 ## Quick start
 
 Two policies are bundled, so neither hardware nor training is needed to see

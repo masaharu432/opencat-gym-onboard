@@ -248,7 +248,14 @@ and leaves only net turning. `policies/02-straight` uses
 symmetry and straightness are the same problem approached from two sides.
 
 `policies/01-imitation` and `policies/02-straight` are the same recipe with and
-without those three terms, which is why both are bundled. In simulation:
+without those three terms, which is why both are bundled. Before and after,
+in simulation:
+
+[![01-imitation walking in simulation, no straightness terms](media/sim-01-imitation.jpg)](media/sim-01-imitation.mp4)
+[![02-straight walking in simulation, with the yaw-rate and mirror penalties](media/sim-02-straight.jpg)](media/sim-02-straight.mp4)
+
+These are illustrative, not a measurement — see the two caveats right after
+the table below. In simulation:
 
 | | 01-imitation | 02-straight |
 |---|---:|---:|
