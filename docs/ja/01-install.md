@@ -159,10 +159,9 @@ obs port PASS: max abs err 4.899e-06 (tol 1.0e-05) over 10 steps
 
 | 項目 | バージョン | 備考 |
 |---|---|---|
-| arduino-cli | 1.5.1 | `latest` は rc に転送されるので、必ず固定する |
+| arduino-cli | 1.1.1 | `latest` は rc に転送されるので、必ず固定する |
 | ESP32 core | 2.0.12 ちょうど | 2.0.13 以降はこの基板で起動しない。3.x は非互換 |
 | ArduinoJson | 7.4.3 | sketch は v7 の `JsonDocument` API を使う。6.x ではコンパイルが通らない |
-| WebSockets | 2.7.2 | `WEB_SERVER` が有効なので必要 |
 | MU Vision Sensor 3 | 1.2.2 | ライブラリインデックスに無い。<https://github.com/mu-opensource/MuVisionSensor3> から手動で入れる |
 
 MU Vision Sensor のライブラリは、カメラを無効にしていても必要である。
@@ -269,6 +268,22 @@ yt
 
 `y` 単体でオンボード歩行の開始と停止をする。ロボットは床に置き、電池スイッチを入れ、
 手をすぐ届く位置に置いておくこと。
+
+### PC 駆動の推論
+
+三通りの実行方法（[README](../../README.ja.md) 参照）の真ん中——オンボードでも
+シミュレーションでもない方法。`robot/run_policy.py` は直接のシリアル接続、または
+TCP ブリッジ（`scripts/bittle_bridge.ps1`）でループを閉じる。`V` トークンを読み、
+PC 側でネットワークを走らせ、`L` で関節目標を書き戻す:
+
+```bash
+python robot/run_policy.py --model policies/02-straight/model.zip --serial COM4
+```
+
+**実機が要る**: ロボットを接続し、電池を入れておくこと。`--serial COM4` に
+シミュレーションの代替はない——OS がロボットを列挙するポートを指定する。
+`--host`/`--port` は代わりに TCP ブリッジと話す。WSL から `usbipd` なしで
+これを動かすための経路である。
 
 ---
 

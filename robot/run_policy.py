@@ -3,7 +3,9 @@
 
 Transport: TCP to the COM<->TCP bridge (scripts/bittle_bridge.ps1 on the
 Windows side), so this runs from WSL without usbipd. Observation: the V token
-(send "V~"!), built into the 246-vector by observation.ObservationBuilder.
+(send "V~"!), built into a vector by observation.ObservationBuilder -- 246-dim
+in the base contract, 249 for both bundled policies (246 + gyro_z_in_obs +
+phase_in_obs).
 Command: the 'L' binary token, exactly like ger01d's control_servos() -- 8
 zeros for the head row plus the 8 leg angles in hardware order, int8 degrees,
 '~' terminated.
@@ -155,9 +157,10 @@ class Robot:
         if reply is None:
             return None
         # Firmware generation is auto-detected: an untagged query that comes
-        # back with a 14th field can only be patch-0006 firmware (gz). Once
-        # seen, tagged replies are parsed as 15-field (gz + seq). Pre-0006
-        # tagged replies (14 = seq last) keep the legacy path. gz rides on
+        # back with a 14th field can only be gz-capable firmware
+        # (docs/04-firmware.md change 5). Once seen, tagged replies are
+        # parsed as 15-field (gz + seq). Pre-gz tagged replies (14 = seq
+        # last) keep the legacy path. gz rides on
         # self.last_gz for logging; the observation contract stays (gx, gy).
         if expect_seq is None:
             parsed = parse_rl_state_gz(reply)
@@ -503,7 +506,8 @@ def main() -> int:
                 gz = robot.last_gz
                 if gz is None:
                     sys.exit("model expects gyro-z but the firmware reply "
-                             "carries no gz -- flash patch 0006 first")
+                             "carries no gz -- flash firmware with "
+                             "docs/04-firmware.md change 5 first")
                 # Firmware gz is opposite the reported yaw sign (hand-rotation
                 # capture 2026-07-30, corr -0.97): yaw is negated on-board, gz
                 # is raw. Flip so positive gz = positive d(yaw)/dt = right
@@ -663,7 +667,8 @@ def main() -> int:
 - date       : {datetime.datetime.now().isoformat(timespec='seconds')}
 - model      : {args.model}
 - model sha  : (first 8 of sha256 in the folder name)
-- firmware   : factory-era (1a01f09, B10_250717) + patches/0001+0002, 921600 baud
+- firmware   : factory-era (1a01f09, B10_250717) + this repo's firmware
+  changes (see docs/04-firmware.md), 921600 baud
 - params     : steps={args.steps} hz={args.hz} max_deg={args.max_deg} \
 stochastic={args.stochastic} dry_run={args.dry_run} gyro_lpf={args.gyro_lpf} \
 gyro_notch={args.gyro_notch}

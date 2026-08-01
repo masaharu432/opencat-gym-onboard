@@ -61,8 +61,10 @@ baseline.
 ## Real-robot results
 
 Four bench sessions on the physical robot, tethered over serial
-(921600 baud), firmware `1a01f09` (factory-era `B10_250717`) with patches
-0001+0002, commanded at 40 Hz / max 85 deg per step, deterministic policy:
+(921600 baud), firmware `1a01f09` (factory-era `B10_250717`) with changes
+1-2 of this repo's six firmware changes (see
+[docs/04-firmware.md](../../docs/04-firmware.md)), commanded at 40 Hz /
+max 85 deg per step, deterministic policy:
 
 | run | surface | steps | comms misses | actual rate | cycle p50 / p95 | IMU-spike gates |
 |---|---|---|---|---|---|---|

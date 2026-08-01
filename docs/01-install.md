@@ -167,10 +167,9 @@ the factory firmware; that document explains what the changes are and why.
 
 | Item | Version | Note |
 |---|---|---|
-| arduino-cli | 1.5.1 | `latest` redirects to release candidates; pin it |
+| arduino-cli | 1.1.1 | `latest` redirects to release candidates; pin it |
 | ESP32 core | 2.0.12 exactly | 2.0.13 and later do not boot on this board; 3.x is incompatible |
 | ArduinoJson | 7.4.3 | the sketch uses the v7 `JsonDocument` API; 6.x will not compile |
-| WebSockets | 2.7.2 | needed because `WEB_SERVER` is enabled |
 | MU Vision Sensor 3 | 1.2.2 | not in the library index; install by hand from <https://github.com/mu-opensource/MuVisionSensor3> |
 
 The MU Vision Sensor library is required even with the camera disabled:
@@ -264,7 +263,8 @@ Note the terminator. Upper-case tokens take binary arguments and end with `~`,
 not with a newline; sending `V` followed by a newline works but costs a 10 ms
 timeout on every round trip. A healthy reply is one line of 14 tab-separated
 integers: eight joint angles in degrees, then yaw, pitch, roll and the three
-angular rates, all scaled by ten.
+angular rates, the latter six scaled by ten to stay integral (the joint
+angles are not scaled).
 
 Then, to confirm the on-board policy:
 
@@ -282,6 +282,23 @@ that agreement is the whole point of the golden vectors. On the bundled
 
 `y` alone starts and stops on-board walking. Have the robot on the floor with
 its battery switched on, and keep a hand near it.
+
+### PC-driven inference
+
+The middle of the three ways to run a policy (see the [README](../README.md)):
+not on-board, but not simulated either. `robot/run_policy.py` closes the loop
+over a direct serial connection or the TCP bridge
+(`scripts/bittle_bridge.ps1`), reading the `V` token, running the network on
+the PC, and writing joint targets back with `L`:
+
+```bash
+python robot/run_policy.py --model policies/02-straight/model.zip --serial COM4
+```
+
+**Hardware-gated**: needs the robot connected and its battery on, and there is
+no simulated stand-in for `--serial COM4` -- use whatever port your OS
+enumerates the robot as. `--host`/`--port` talk to the TCP bridge instead, for
+running this from WSL without `usbipd`.
 
 ---
 

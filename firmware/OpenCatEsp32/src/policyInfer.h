@@ -2,12 +2,14 @@
 // identical file compiles in the host test (firmware/hosttest/) and on
 // the ESP32. Weights live in policyWeights.h as const arrays: on ESP32
 // const globals stay in flash (memory-mapped), costing no RAM; each call
-// streams them once, which is the dominant cost (~13 ms f32 / ~7 ms f16
-// estimated -- measured on-device by the 'yt' self-test).
+// streams them once.
 //
 // Perf note: on-device 'yt' measured 30.4 ms (f16) / 29.1 ms (f32)
-// against a 25 ms control tick -- compute-bound (the naive -Os loop plus
-// per-element f16 decode), not flash-bandwidth-bound. The block below is
+// against a 25 ms control tick. float16 was expected to roughly halve the
+// time by halving the bytes streamed from flash, but the near-tie shows
+// the bottleneck is compute, not flash bandwidth -- the naive -Os loop
+// plus per-element f16 decode (see docs/04-firmware.md, "Making it fit
+// the tick"). The block below is
 // wrapped in its own optimize("O3") region (Arduino otherwise builds this
 // whole sketch at -Os). policyDense uses eight independent accumulators
 // (breaks the in-order Xtensa FPU's madd.s dependency chain) and, for f16,

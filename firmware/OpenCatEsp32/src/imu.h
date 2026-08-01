@@ -5,7 +5,7 @@
 bool calibrateQ = false;
 float ypr[3];
 float previous_ypr[3];
-// patch 0004: last 3 attitude samples per axis at the IMU update rate. The V
+// docs/04-firmware.md change 3: last 3 attitude samples per axis at the IMU update rate. The V
 // token reports the per-axis median, which removes the single-update Euler
 // transients (+-50..90 deg for one sample) seen under walking vibration.
 // The firmware's own consumers keep reading the unfiltered ypr[].
@@ -510,7 +510,7 @@ void calibrateICM() {
 void icm42670Setup(bool calibrateQ = true) {
   PTLF("\nInitializing ICM42670...");
   icm.begin();
-  // patch 0005: gyro FSR 250 -> 2000 dps. Walking jerks saturated the gyro at
+  // docs/04-firmware.md change 4: gyro FSR 250 -> 2000 dps. Walking jerks saturated the gyro at
   // +-250 dps, corrupting the Madgwick attitude briefly (the single-sample
   // pitch spikes) and clipping the V gyro observation the sim never clips.
   // gyro_ratio scales with the fsr argument, but the NVS gyro offsets are
@@ -662,7 +662,7 @@ bool readIMU() {
       }
     }
 #endif
-    if (updated) {  // patch 0004: advance the attitude history ring
+    if (updated) {  // docs/04-firmware.md change 3: advance the attitude history ring
       yprHistIdx = (yprHistIdx + 1) % 3;
       for (byte i = 0; i < 3; i++)
         yprHist[i][yprHistIdx] = ypr[i];

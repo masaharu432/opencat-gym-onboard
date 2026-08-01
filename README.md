@@ -45,7 +45,9 @@ observation, runs the network, and writes new joint targets back with `L`. At
 **3. On the robot alone.** The firmware carries the policy weights and runs the
 same network on the ESP32. Send the `y` token and the robot walks with no PC in
 the loop. Measured on hardware: 24.1 ms of inference against the 25 ms budget of
-a 40 Hz tick, untethered, running the `02-straight` policy (`model-e4c90c25`).
+a 40 Hz tick, untethered, running the `02-straight` policy (`model-e4c90c25` —
+that id names the hardware session, not the archive shipped here; see
+[docs/04-firmware.md](docs/04-firmware.md) for why they differ).
 
 The three agree numerically because they share one observation builder,
 `robot/observation.py`. The simulator imports it, the PC-side driver imports it,

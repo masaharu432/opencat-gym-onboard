@@ -1860,7 +1860,7 @@ def test_gyro_notch_filter() -> None:
 def test_gyro_z_observation() -> None:
     """gyro_z_in_obs appends the yaw rate gz as a third gyro channel
     (obs index 6, after quat 0-3 and gx/gy 4-5), normalised like gx/gy.
-    Counterpart of firmware patch 0006 (V response 14th field): rotation
+    Counterpart of docs/04-firmware.md change 5 (V response 14th field): rotation
     suppression wants the instantaneous yaw RATE, not the drifting angle.
     Default off must keep the 246-dim contract bit-for-bit."""
     import pybullet as pb

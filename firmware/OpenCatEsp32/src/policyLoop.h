@@ -262,19 +262,35 @@ void policyLoop() {
     // log.tsv; gz is the value entering the pipeline, i.e. -icm.gz_real,
     // same convention as pitch/roll/gx/gy being raw pre-gate values).
     char buf[176];
+    // `off` is clamped to sizeof(buf) after every accumulation below.
+    // snprintf's return value is how many bytes it WOULD have written,
+    // uncapped by the buffer -- if off is ever left to exceed sizeof(buf),
+    // the next call's `sizeof(buf) - off` (size_t - int) underflows to
+    // ~2^64 and tells snprintf it may write far past buf: a stack smash,
+    // not a truncation. This telemetry line only needs to be complete when
+    // it fits; once it doesn't, further fields are silently dropped and
+    // buf stays a valid (truncated) C string, which is the safe outcome.
     int off = snprintf(buf, sizeof(buf), "P\t%d", policyStep);
-    for (int h = 0; h < OBS_JOINTS; h++)
+    if (off > (int)sizeof(buf)) off = sizeof(buf);
+    for (int h = 0; h < OBS_JOINTS; h++) {
       off += snprintf(buf + off, sizeof(buf) - off, "\t%d", (int)joints[h]);
+      if (off > (int)sizeof(buf)) off = sizeof(buf);
+    }
     off += snprintf(buf + off, sizeof(buf) - off, "\t%d\t%d\t%d\t%d",
                     (int)roundf(ypr[1] * 10), (int)roundf(ypr[2] * 10),
                     (int)roundf(gx * 10), (int)roundf(gy * 10));
+    if (off > (int)sizeof(buf)) off = sizeof(buf);
 #if POLICY_GZ
     off += snprintf(buf + off, sizeof(buf) - off, "\t%d", (int)roundf(gzv * 10));
+    if (off > (int)sizeof(buf)) off = sizeof(buf);
 #endif
-    for (int h = 0; h < OBS_JOINTS; h++)
+    for (int h = 0; h < OBS_JOINTS; h++) {
       off += snprintf(buf + off, sizeof(buf) - off, "\t%d",
                       (int)policyCmdSim[OBS_SIM_TO_HW[h]]);
+      if (off > (int)sizeof(buf)) off = sizeof(buf);
+    }
     off += snprintf(buf + off, sizeof(buf) - off, "\t%lu", infUs);
+    if (off > (int)sizeof(buf)) off = sizeof(buf);
     snprintf(buf + off, sizeof(buf) - off, "\t%d", policyGatedCount);
     PTL(buf);
   }

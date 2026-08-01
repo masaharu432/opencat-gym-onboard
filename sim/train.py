@@ -106,7 +106,7 @@ def build_config_args(ap: argparse.ArgumentParser) -> None:
                          "(anti hind-bounce; deadband = kwkF p95; 0 = off)")
     ap.add_argument("--gyro-z", action="store_true",
                     help="append the yaw rate gz as a third gyro channel "
-                         "(obs 246->247; firmware patch 0006 counterpart)")
+                         "(obs 246->247; docs/04-firmware.md change 5 counterpart)")
     ap.add_argument("--gyro-notch", type=float, default=0.0, metavar="HZ",
                     help="run the robot player's RBJ biquad band-stop on the "
                          "observed gyro (train-side of the --gyro-notch "

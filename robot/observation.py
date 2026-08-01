@@ -84,7 +84,7 @@ def parse_rl_state(reply: bytes | str, with_seq: bool = False):
     angles in degrees, then yaw/pitch/roll and the angular rates, both scaled
     by 10 to stay integral. Field count depends on firmware generation and
     command mode:
-      13  pre-0006 plain V            (gx, gy)
+      13  pre-gz plain V              (gx, gy)
       14  pre-gz + seq tag, OR the gz firmware's plain V (gx, gy, gz)
       15  the gz firmware + seq tag
     The 14-field ambiguity is harmless: a seq tag is only echoed when the
@@ -125,12 +125,13 @@ def parse_rl_state(reply: bytes | str, with_seq: bool = False):
 
 
 def parse_rl_state_gz(reply: bytes | str):
-    """Like parse_rl_state but for firmware >= patch 0006 (V carries gz).
+    """Like parse_rl_state but for gz-capable firmware (docs/04-firmware.md
+    change 5: V carries gz).
 
     Returns (joints, ypr, gyro2, gz_dps, seq) where gyro2 stays (gx, gy) --
     the observation contract is unchanged; gz rides separately for logging
     and future use. Field counts: 14 = plain (last is gz), 15 = seq-tagged
-    (gz then seq). A 13-field line (pre-0006 firmware) yields gz None.
+    (gz then seq). A 13-field line (pre-gz firmware) yields gz None.
     """
     if isinstance(reply, bytes):
         reply = reply.decode("utf-8", errors="replace")
@@ -187,11 +188,14 @@ class ObservationBuilder:
         self.yaw_mode = yaw_mode
         self.gyro_in_degrees = gyro_in_degrees
         self.flip_roll = flip_roll
-        # Firmware patch 0006 adds gz (yaw rate) as the V response's 14th
-        # field. With use_gz the observation grows to 247: quat 0-3,
+        # docs/04-firmware.md change 5 adds gz (yaw rate) as the V response's
+        # 14th field. With use_gz the observation grows to 247: quat 0-3,
         # gx/gy/gz 4-6, joint history 7..246. Default off keeps the legacy
-        # 246-dim contract bit-for-bit. gz is NOT flipped by flip_roll (the
-        # firmware yaw sign agrees with the sim frame; gx/gy do not).
+        # 246-dim contract bit-for-bit. gz is NOT flipped by flip_roll: the
+        # caller (robot/run_policy.py: `gyro = [gyro[0], gyro[1], -gz]`)
+        # already negates the firmware's raw gz before it reaches this
+        # class, so flipping it again here would double-negate it. gx/gy
+        # get no such pre-correction, so this class flips them below.
         self.use_gz = use_gz
         self.step_counter = 0
         self._yaw_ref: float | None = None
@@ -256,7 +260,7 @@ class ObservationBuilder:
         if self.flip_roll:
             roll = -roll
             flip = np.ones_like(gyro)
-            flip[0] = flip[1] = -1.0        # gz keeps the firmware sign
+            flip[0] = flip[1] = -1.0        # gz stays 1.0: caller already sign-corrected it, see use_gz above
             gyro = gyro * flip
         quat = self._quat(yaw, pitch, roll)
         if self.gyro_in_degrees:

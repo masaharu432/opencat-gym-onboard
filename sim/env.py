@@ -330,8 +330,8 @@ class Sim2RealConfig:
     # while bounce spikes pay.
     hind_speed_penalty: float = 0.0    # * sum max(0,|dcmd|-5)^2 [deg^2] per step
 
-    # Yaw-rate observation channel (firmware patch 0006: V response carries
-    # gz as its 14th field). Rotation suppression wants the instantaneous
+    # Yaw-rate observation channel (docs/04-firmware.md change 5: V response
+    # carries gz as its 14th field). Rotation suppression wants the instantaneous
     # rate, not the drifting integrated angle. Grows the observation to 247
     # (+phase 2 = 249); models trained either way are incompatible.
     gyro_z_in_obs: bool = False
@@ -857,8 +857,13 @@ class BittleSim2RealEnv(gym.Env):
         omega_body = np.degrees(rot.T @ omega_world)
         gyro = -omega_body[0:2]                         # fw convention gx, gy
         if self.cfg.gyro_z_in_obs:
-            # gz keeps the sim/yaw sign (firmware yaw agrees with sim; only
-            # roll/gx/gy are mirrored). Patch 0006 field 14.
+            # gz is appended as raw omega_body[2], not negated like gx/gy:
+            # ObservationBuilder(flip_roll=True) never flips gz (it relies
+            # on the caller to hand it gz already sign-corrected -- see its
+            # use_gz comment), and this function stands in for the firmware
+            # telemetry that caller would otherwise correct, so it must
+            # emit gz in that same already-corrected form. docs/04-firmware.md
+            # change 5, V reply field 14.
             gyro = np.append(gyro, omega_body[2])
 
         if self.cfg.imu_noise_deg:

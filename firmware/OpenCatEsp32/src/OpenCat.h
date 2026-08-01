@@ -368,7 +368,7 @@ bool rlSilentQ = false;  // one-shot: the current V command wants NO output at
 #define T_MEOW 'u'
 // #define T_SERVO_MICROSECOND 'w' // PWM width modulation
 #define T_WIFI_INFO 'w'
-#define T_POLICY 'y'  // on-board RL policy walking (patch 0003): 'y' start/stop, \
+#define T_POLICY 'y'  // on-board RL policy walking (docs/04-firmware.md change 6): 'y' start/stop, \
                       // 'yt' golden-vector self-test, 'yq' telemetry toggle
 // #define T_XLEG 'x'
 #define T_LEARN 'x'

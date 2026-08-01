@@ -23,11 +23,16 @@ git log --follow firmware/OpenCatEsp32/src/imu.h
 git format-patch --stdout 291166d..8fbb6df -- firmware/ > firmware-changes.patch
 ```
 
-`291166d` が import のコミット、`8fbb6df` がファームに触れる最後のコミットなので、この
-範囲がちょうど七つのパッチになる。内訳は、以下の六つの変更と、sketch を
+`291166d` が import のコミット、`8fbb6df` がファーム*ソース*を変更する最後のコミット
+なので、この範囲がちょうど七つのパッチになる。内訳は、以下の六つの変更と、sketch を
 `firmware/OpenCatEsp32/` へ移してディレクトリ名を `.ino` のベース名に一致させ、
 `arduino-cli` でビルドできるようにする最後のコミット 1 件である。`git log --follow` は
-この移動をまたいでファイル履歴を追ってくれる。
+この移動をまたいでファイル履歴を追ってくれる。（`8fbb6df` より後にも `firmware/` 配下に
+触れるコミットはある——同梱ポリシーの差し替えに伴う `policyWeights.h` の再生成と、
+`policyInfer.h`/`policyLoop.h`/`policyObs.h` のコメントを正確にする1回のパスである。
+だがどちらもパッチとして配布するようなファーム変更ではない。前者は生成された重み
+3.4MB でソースではなく、後者は文章である。範囲を `8fbb6df` で止めてあるのは意図的
+である。）
 
 ## なぜ最新版ではなくこのリビジョンなのか
 

@@ -609,7 +609,7 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           //   [8:11]  ypr * 10           yaw, pitch, roll in 0.1 deg
           //   [11:14] gyro x,y,z * 10    angular rate in 0.1 deg/s
           //
-          // patch 0006: gz appended (raw icm.gz_real sign, NOT negated like
+          // docs/04-firmware.md change 5: gz appended (raw icm.gz_real sign, NOT negated like
           // yaw -- the host must verify the sign against d(yaw)/dt on
           // hardware before feeding it to a policy). Hosts parsing 13 fields
           // keep working if they split on tabs and ignore extras.
@@ -631,7 +631,7 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           for (byte i = 8; i < 16; i++)
             off += snprintf(rl + off, sizeof(rl) - off, "%d\t", currentAng[i]);
           for (byte i = 0; i < 3; i++) {
-            // patch 0004: per-axis median of the last 3 IMU updates -- kills
+            // docs/04-firmware.md change 3: per-axis median of the last 3 IMU updates -- kills
             // the single-sample Euler spikes without adding lag on monotone
             // motion. Only the V report is filtered; ypr[] itself is untouched.
             float m0 = yprHist[i][0], m1 = yprHist[i][1], m2 = yprHist[i][2];
@@ -655,7 +655,7 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
           //
           // A 9th byte is a sequence tag (host encodes 128..191 so it can
           // never alias the '~' terminator). It is echoed back as the LAST
-          // field (15th since patch 0006 added gz) so the host can pair
+          // field (15th since docs/04-firmware.md change 5 added gz) so the host can pair
           // replies with commands: one missed reply must not slip the
           // pairing for the rest of the run.
           //

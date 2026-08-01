@@ -24,11 +24,17 @@ different Petoi revision, or to review them one at a time — regenerate them:
 git format-patch --stdout 291166d..8fbb6df -- firmware/ > firmware-changes.patch
 ```
 
-`291166d` is the import commit and `8fbb6df` is the last one that touches the
-firmware, so that range is exactly the seven patches: the six changes below,
-plus a final commit that moves the sketch into `firmware/OpenCatEsp32/` so the
-directory name matches the `.ino` basename and `arduino-cli` will build it.
-`git log --follow` carries file history across that move.
+`291166d` is the import commit and `8fbb6df` is the last one that changes
+firmware *source*, so that range is exactly the seven patches: the six
+changes below, plus a final commit that moves the sketch into
+`firmware/OpenCatEsp32/` so the directory name matches the `.ino` basename
+and `arduino-cli` will build it. `git log --follow` carries file history
+across that move. (Commits after `8fbb6df` do touch files under
+`firmware/` — regenerating `policyWeights.h` when the bundled policy
+changed, and one comment-accuracy pass over `policyInfer.h`/`policyLoop.h`/
+`policyObs.h` — but neither is a firmware change to package as a patch: the
+first is 3.4 MB of generated weights, not source, and the second is prose.
+The range stops at `8fbb6df` on purpose.)
 
 ## Why this revision and not the current one
 

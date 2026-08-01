@@ -22,11 +22,12 @@ between the two are byte-identical.
 
 The same imitation-of-factory-gait recipe as `policies/01-imitation`
 (same observation, same imitation reward, same paw-track and hind-speed
-shaping), trained for fewer steps but with two extra reward terms added on
-top: `yaw_rate_penalty` and `front_stance_speed_penalty`. Those are the only
-substantive differences from 01-imitation, and they are exactly the terms
-that make the robot walk straight instead of drifting in yaw. Everything
-else in this config is unchanged from the baseline recipe.
+shaping), trained for fewer steps but with three extra reward terms added
+on top: `yaw_rate_penalty`, `front_stance_speed_penalty` and
+`front_mirror_penalty`. Those are the only substantive differences from
+01-imitation, and they are exactly the terms that make the robot walk
+straight instead of drifting in yaw. Everything else in this config is
+unchanged from the baseline recipe.
 
 ## Training configuration (the terms that matter)
 
@@ -69,8 +70,10 @@ added straightness terms tightening the gait as well as the heading.
 
 Run `20260731-22`: the first **untethered** session on the physical robot
 -- triggered over BLE plus the phone control app, no USB connection, no
-tethered logging. Firmware `1a01f09` with patches 0001..0007 (adds the
-gyro notch filter, attitude gating, and gz sign-flip on the C side).
+tethered logging. Firmware `1a01f09` with all six of this repo's firmware
+changes (see [docs/04-firmware.md](../../docs/04-firmware.md); change 6
+adds the gyro notch filter, attitude gating, and gz sign-flip on the C
+side).
 Inference ran fully on-board in float16; the on-device self-test measured
 24.1 ms against a 25 ms per-step budget.
 
