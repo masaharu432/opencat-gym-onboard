@@ -2,8 +2,8 @@
 
 [English](README.md)
 
-Petoi Bittle X を強化学習で歩かせる。PyBullet での学習から、ロボット自身の ESP32 の
-上で走る推論まで。
+Petoi Bittle X V2 を強化学習で歩かせる。PyBullet のシミュレーションの中で
+Stable-Baselines3 の PPO で学習し、それをロボット自身の ESP32 の上で推論として走らせる。
 
 ## 何をするものか
 

@@ -7,7 +7,7 @@ Two halves that can be installed independently:
 - the **Python side**, which trains policies and evaluates them in simulation.
   No hardware needed.
 - the **firmware side**, which puts a trained policy on the robot. Needs a
-  Bittle X with a BiBoard V1_0, a USB cable, and a Windows host for the
+  Bittle X V2 with a BiBoard V1_0, a USB cable, and a Windows host for the
   Arduino toolchain.
 
 Every section below ends with a command whose output tells you whether that

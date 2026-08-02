@@ -2,8 +2,9 @@
 
 [日本語](README.ja.md)
 
-Reinforcement-learned walking for the Petoi Bittle X, from PyBullet training to
-inference running on the robot's own ESP32.
+Reinforcement-learned walking for the Petoi Bittle X V2. The policy is trained
+with Stable-Baselines3 PPO in a PyBullet simulation, and then runs as inference
+on the robot's own ESP32.
 
 ## What it does
 
