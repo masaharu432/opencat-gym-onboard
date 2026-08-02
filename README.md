@@ -5,13 +5,6 @@
 Reinforcement-learned walking for the Petoi Bittle X, from PyBullet training to
 inference running on the robot's own ESP32.
 
-**This is not a fork of [ger01d/opencat-gym](https://github.com/ger01d/opencat-gym).
-It is an independent implementation that reuses its Bittle URDF and adopts its
-reward design, both under MIT.** The URDF (`sim/models/bittle_esp32.urdf`) is
-redistributed unmodified; the reward constants and the `is_fallen()` criterion
-are adopted and credited where they are defined in `sim/env.py`. The environment
-itself is new code. [NOTICE](NOTICE) states exactly what came from where.
-
 ## What it does
 
 The same policy runs in three places, and you can walk them in that order.
@@ -126,7 +119,9 @@ Third-party material, each with its own licence text kept in place:
 
 - **[ger01d/opencat-gym](https://github.com/ger01d/opencat-gym)** (MIT,
   (c) 2021 ger01d) — the Bittle URDF, redistributed unmodified, and the reward
-  design.
+  design. This project is not a fork of opencat-gym; the environment is new
+  code, and the reward constants and the `is_fallen()` criterion are credited
+  where they are defined in `sim/env.py`.
 - **[PetoiCamp/OpenCatEsp32](https://github.com/PetoiCamp/OpenCatEsp32)** (MIT,
   (c) 2021 Rongzhong Li) — the firmware sketch under `firmware/OpenCatEsp32/`,
   imported at commit `1a01f09` and then modified by the commits that follow the

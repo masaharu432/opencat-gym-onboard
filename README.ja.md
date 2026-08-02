@@ -5,13 +5,6 @@
 Petoi Bittle X を強化学習で歩かせる。PyBullet での学習から、ロボット自身の ESP32 の
 上で走る推論まで。
 
-**これは [ger01d/opencat-gym](https://github.com/ger01d/opencat-gym) の fork ではない。
-その Bittle URDF を再利用し、報酬設計を踏襲した、独立の実装である。どちらも MIT。**
-URDF（`sim/models/bittle_esp32.urdf`）は無改変で再配布している。報酬定数と
-`is_fallen()` の判定基準は踏襲したもので、`sim/env.py` の定義箇所にクレジットを
-書き添えてある。環境そのものは新規のコードである。何がどこから来たかは
-[NOTICE](NOTICE) に正確に書いてある。
-
 ## 何をするものか
 
 同じポリシーが三つの場所で走る。その順に辿ることができる。
@@ -123,6 +116,8 @@ MIT, Copyright (c) 2026 masaharu432 — [LICENSE](LICENSE) を参照。
 
 - **[ger01d/opencat-gym](https://github.com/ger01d/opencat-gym)**（MIT,
   (c) 2021 ger01d）— Bittle の URDF を無改変で再配布したものと、報酬設計。
+  本プロジェクトは opencat-gym の fork ではなく、環境は新規に書いた実装である。
+  報酬定数と `is_fallen()` の判定基準は `sim/env.py` の定義箇所にクレジットがある。
 - **[PetoiCamp/OpenCatEsp32](https://github.com/PetoiCamp/OpenCatEsp32)**（MIT,
   (c) 2021 Rongzhong Li）— `firmware/OpenCatEsp32/` の下のファーム sketch。
   コミット `1a01f09` の時点で import し、その後のコミットで変更した。`LICENSE` は
