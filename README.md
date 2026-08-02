@@ -37,11 +37,15 @@ observation, runs the network, and writes new joint targets back with `L`. At
 40 Hz loop possible at all.
 
 **3. On the robot alone.** The firmware carries the policy weights and runs the
-same network on the ESP32. Send the `y` token and the robot walks with no PC in
-the loop. Measured on hardware: 24.1 ms of inference against the 25 ms budget of
-a 40 Hz tick, untethered, running the `02-straight` policy (`model-e4c90c25` —
-that id names the hardware session, not the archive shipped here; see
-[docs/04-firmware.md](docs/04-firmware.md) for why they differ).
+same network on the BiBoard V1 (ESP32) the robot already has. The `y` token
+starts and stops walking, with no PC in the loop — and because the sketch is
+OpenCat, that token arrives over Bluetooth just as it does over USB serial:
+`bleUart.h` writes into the same command buffer the serial reader does, so the
+new token became BLE-reachable without any BLE work of its own. So the cable
+can come off entirely. Measured on hardware: 24.1 ms of inference against the
+25 ms budget of a 40 Hz tick, untethered, running the `02-straight` policy
+(`model-e4c90c25` — that id names the hardware session, not the archive shipped
+here; see [docs/04-firmware.md](docs/04-firmware.md) for why they differ).
 
 The three agree numerically because they share one observation builder,
 `robot/observation.py`. The simulator imports it, the PC-side driver imports it,
@@ -53,7 +57,7 @@ against goldens exported from that same Python. See
 
 The claim in point 3 above is the one nobody can check by reading code: no
 tether, no PC in the loop, inference running on the robot's own ESP32. Here it
-is, untethered, running `policies/02-straight`:
+is on battery, started over Bluetooth, running `policies/02-straight`:
 
 [![Bittle walking untethered, side view](docs/media/onboard-untethered-side.jpg)](docs/media/onboard-untethered-side.mp4)
 [![Bittle walking untethered, top-diagonal view showing the lit BLE LED and no USB cable](docs/media/onboard-untethered-topdiag.jpg)](docs/media/onboard-untethered-topdiag.mp4)

@@ -35,7 +35,11 @@ verdict  : within kwkF envelope
 するのは、この数字のおかげである。
 
 **3. ロボット単体で。** ファームウェアがポリシーの重みを抱えていて、同じネットワークを
-ESP32 の上で走らせる。`y` トークンを送れば、ループに PC を挟まないままロボットが歩く。
+ロボットが元から積んでいる BiBoard V1（ESP32）の上で走らせる。歩行の開始・停止は
+`y` トークンで、ループに PC は要らない。しかも sketch が OpenCat なので、この
+トークンは USB シリアルと同じように Bluetooth からも届く —— `bleUart.h` が
+シリアル読み取りと同じコマンドバッファに書き込む作りなので、BLE 側に手を入れずに
+新トークンがそのまま BLE から叩けるようになった。つまりケーブルは完全に外せる。
 実機での実測値は、40 Hz ティックの 25 ms 予算に対して推論 24.1 ms。テザーなし、
 `02-straight` ポリシー（`model-e4c90c25` —— この id は実機セッションの方を指し、
 本リポジトリに同梱のアーカイブとは異なる。両者が違う理由は
@@ -51,7 +55,7 @@ ESP32 の上で走らせる。`y` トークンを送れば、ループに PC を
 
 上の 3 番目の主張は、コードを読むだけでは確かめようがないものである。テザーなし、
 ループに PC を挟まない、推論はロボット自身の ESP32 の上。それを収めたのがこれで、
-`policies/02-straight` をテザーなしで走らせている。
+電池で動き、Bluetooth から起動をかけ、`policies/02-straight` を走らせている。
 
 [![Bittle がテザーなしで歩く様子（横から）](docs/media/onboard-untethered-side.jpg)](docs/media/onboard-untethered-side.mp4)
 [![Bittle がテザーなしで歩く様子（斜め上から。BLE の LED が点灯し、USB ケーブルが無いのが分かる）](docs/media/onboard-untethered-topdiag.jpg)](docs/media/onboard-untethered-topdiag.mp4)

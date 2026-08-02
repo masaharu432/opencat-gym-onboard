@@ -166,6 +166,16 @@ generated `policyWeights.h`, plus token wiring:
 | `yt` | golden-vector self-test |
 | `yq` | toggle telemetry |
 
+All three work over Bluetooth as well as over USB serial, and that came for
+free: `bleUart.h`'s `onWrite` sets the same `token` and fills the same `newCmd`
+buffer that the serial reader does, so a token added to the dispatch is reachable
+from both. `BT_BLE` stays defined in `OpenCat.h` for exactly this reason —
+starting `y` over BLE is what makes an untethered run possible without a USB
+cable in the frame. Write to the Nordic UART RX characteristic
+(`6E400002-B5A3-F393-E0A9-E50E24DCCA9E`); the token is lower-case, so it is
+newline-terminated. No BLE client is shipped here — any Nordic-UART terminal, or
+Petoi's own mobile app, will do.
+
 `policyLoop.h` is a state machine driven from `loop()`:
 `kbalance` → gyro balance off → ramp to the training start pose → settle →
 reset the observation history → run at 40 Hz, observing, inferring, integrating
