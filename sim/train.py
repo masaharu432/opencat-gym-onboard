@@ -24,6 +24,8 @@ Then, in another shell:  tensorboard --logdir sim/runs --host 127.0.0.1 --port 6
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib.metadata
 import json
 import pathlib
 import sys
@@ -285,6 +287,118 @@ def config_from_args(args) -> dict:
                 **shaping)
 
 
+# The inverse of config_from_args, for --config. Most config keys already have
+# the name of the argparse dest that produced them; these are the ones that do
+# not. sim/tests/test_train_config.py round-trips every bundled config.json
+# through --config and asserts config_from_args reproduces it exactly, so this
+# table cannot silently drift away from the one above.
+CONFIG_KEY_TO_ARG = {
+    "forward_cap_mps": "forward_cap",
+    "gyro_noise_dps": "gyro_noise",
+    "gyro_notch_hz": "gyro_notch",
+    "gyro_z_in_obs": "gyro_z",
+    "imitation_sigma_deg": "imitation_sigma",
+    "imu_noise_deg": "imu_noise",
+    "knee_bound_deg": "knee_bound",
+    "paw_track_below_only": "paw_track_below",
+    "phase_in_obs": "phase_obs",
+    "rand_pull_n": "rand_pull",
+    "rand_push_n": "rand_push",
+    "rand_yaw_drift_dps": "yaw_drift",
+    "reference_gait_path": "reference_gait",
+    "series_k_nm_rad": "series_k",
+    "shoulder_bound_deg": "shoulder_bound",
+    "swing_clearance_front_only": "swing_clearance_front",
+    "swing_clearance_solo_floor": "swing_solo_floor",
+    "swing_clearance_w": "swing_clearance",
+    "swing_h_cap_m": "swing_h_cap",
+    "urdf_path": "urdf",
+    "use_file_inertia": "file_inertia",
+}
+
+
+def defaults_from_config(path, known_dests: set) -> dict:
+    """Read a config.json written by a previous run and turn it into argparse
+    defaults, so `--config policies/02-straight/config.json` reproduces that
+    recipe without spelling out thirty flags.
+
+    Applied with set_defaults *before* parse_args, so anything also given on
+    the command line still wins -- `--config <recipe> --steps 20000` is a short
+    smoke run of that recipe.
+    """
+    cfg = json.loads(pathlib.Path(path).expanduser().read_text())
+    out, unknown = {}, []
+    for key, value in cfg.items():
+        if key.startswith("_"):
+            continue          # provenance, not a setting -- see the writer
+        dest = CONFIG_KEY_TO_ARG.get(key, key)
+        if dest not in known_dests:
+            unknown.append(key)
+            continue
+        if dest == "net_arch" and isinstance(value, list):
+            value = ",".join(str(v) for v in value)   # [256, 256] -> "256,256"
+        out[dest] = value
+    if unknown:
+        raise SystemExit(
+            f"{path}: no such setting: {', '.join(sorted(unknown))}\n"
+            f"A config.json from a newer version of this script can carry keys "
+            f"this one does not know. Refusing rather than training with a "
+            f"silently different recipe.")
+    return out
+
+
+def _sha8(path) -> str | None:
+    """First 8 hex of a file's sha256, or None if it is not there.
+
+    Paths get moved and overwritten; a content hash still identifies the thing.
+    The same 8 characters name checkpoints elsewhere in this project, so a
+    provenance record can be matched against a video or a hardware run.
+    """
+    if path is None:
+        return None
+    p = pathlib.Path(path)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:8]
+
+
+def _git_commit(cwd) -> str | None:
+    """The commit this was trained from, if the tree is a git checkout.
+
+    A penalty can change meaning without changing its name or its weight --
+    `yaw_rate_penalty` was switched from the instantaneous rate to the stride
+    mean partway through this project, so the same 0.1 means two different
+    things either side of that commit. The config alone cannot express that;
+    the commit can.
+    """
+    try:
+        import subprocess
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                             cwd=str(cwd), capture_output=True, text=True,
+                             timeout=5)
+        if out.returncode != 0:
+            return None
+        rev = out.stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "-uno"],
+                               cwd=str(cwd), capture_output=True, text=True,
+                               timeout=5).stdout.strip()
+        return f"{rev}-dirty" if dirty else rev
+    except Exception:
+        return None
+
+
+def _preparse_config():
+    """Find --config before the real parser runs, so its contents can become
+    the defaults the real parse then overrides."""
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--config", default=None)
+    return pre.parse_known_args()[0].config
+
+
 def main() -> int:
     here = pathlib.Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(
@@ -300,7 +414,16 @@ def main() -> int:
     ap.add_argument("--resume", default=None,
                     help="path to a .zip to continue training from "
                          "(--net-arch must match the saved model)")
+    ap.add_argument("--config", default=None, metavar="PATH",
+                    help="a config.json from a previous run (every run writes "
+                         "one; policies/*/config.json are the bundled recipes). "
+                         "Loads it as the defaults, so flags given as well as "
+                         "--config still override it")
     build_config_args(ap)
+
+    if args_config := _preparse_config():
+        ap.set_defaults(**defaults_from_config(
+            args_config, {a.dest for a in ap._actions}))
     args = ap.parse_args()
 
     # Resolve output paths now: importing the env chdirs into the repo.
@@ -371,9 +494,43 @@ def main() -> int:
     model.save(str(out))
     # Record what this policy was trained with; the deployment side needs dt
     # and yaw_mode to drive it the way it was trained.
+    # Everything above is a *setting* --config can feed back in. The block
+    # below is provenance: what this particular run actually was. It is
+    # deliberately under a key starting with "_" so defaults_from_config skips
+    # it -- pointing --config at a recipe should not silently resume from
+    # whatever checkpoint that recipe happened to start from.
+    #
+    # `resume` is the one that matters. A warm-started run records only the
+    # steps it added, so "steps: 1000000" on a resumed run does not mean the
+    # policy saw a million steps. Without this field the config alone cannot
+    # tell you which, and the two are not the same recipe.
+    import platform
+    provenance = {
+        # Two counters, not one. SB3's num_timesteps keeps counting across a
+        # resume, so a warm-started run's "steps" is what it *added* while
+        # cumulative_timesteps is what the weights have actually seen. Telling
+        # those apart after the fact was what made the lineage of the bundled
+        # policies hard to establish at all.
+        "steps_added_this_run": int(args.steps),
+        "cumulative_timesteps": int(model.num_timesteps),
+        "resume": str(resume) if resume else None,
+        "resume_sha8": _sha8(resume),           # paths move; content hashes do not
+        "reference_gait_sha8": _sha8(here / cfg.reference_gait_path),
+        "paw_track_ref_sha8": _sha8(here / cfg.paw_track_ref_path),
+        "git_commit": _git_commit(here),
+        "ppo_n_steps": n_steps,
+        "python": platform.python_version(),
+    }
+    for mod in ("stable_baselines3", "torch", "numpy", "gymnasium", "pybullet"):
+        try:
+            provenance[mod] = importlib.metadata.version(mod.replace("_", "-"))
+        except Exception:                       # not installed, or no metadata
+            pass
+
     (actual / "config.json").write_text(json.dumps(
         dict(cfg_dict, net_arch=net_arch, seed=args.seed,
-             steps=int(args.steps), n_envs=args.n_envs), indent=2) + "\n")
+             steps=int(args.steps), n_envs=args.n_envs,
+             _provenance=provenance), indent=2) + "\n")
     env.close()
 
     done = model.num_timesteps

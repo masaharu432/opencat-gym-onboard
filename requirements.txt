@@ -1,4 +1,10 @@
+# Training and simulation. Run this half on Linux or WSL2.
 # Tested with Python 3.12.3.
+#
+# pybullet publishes manylinux wheels only, so on Windows this file builds it
+# from source and needs a C++ toolchain. The robot half does not need pybullet
+# at all -- install requirements-robot.txt there instead. See docs/01-install.md.
+#
 # CPU wheels only: sim/train.py pins device="cpu" and nothing in this repo
 # uses a GPU. The default PyPI build of torch pulls in several GB of unused
 # CUDA/cuDNN/triton packages; the line below routes torch to PyTorch's
@@ -11,4 +17,8 @@ pybullet==3.2.7
 stable-baselines3==2.9.0
 torch==2.13.0+cpu
 tensorboard==2.21.0
-pyserial==3.5   # robot/probe.py, robot/run_policy.py --serial
+
+# Also here so one environment can do everything on Linux; the robot itself is
+# driven from the Windows side, where requirements-robot.txt is what you want.
+pyserial==3.5
+bleak==3.0.2

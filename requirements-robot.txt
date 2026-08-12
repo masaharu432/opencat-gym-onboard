@@ -1,0 +1,22 @@
+# Driving the robot. Run this half on Windows, where the COM port is.
+# Tested with Python 3.12.10.
+#
+# Deliberately not requirements.txt: this list has no pybullet and no
+# tensorboard. Nothing that talks to the robot simulates anything --
+# run_policy.py loads a model.zip and runs the network, walk.py sends a
+# token -- and pybullet ships manylinux wheels only, so asking for it here
+# would make a Windows install need a C++ toolchain for no reason.
+#
+# (robot/observation.py does import pybullet, but only inside its self-test,
+# to check the quaternion against pybullet's own. The runtime path does not.)
+#
+# CPU wheels only: this repository never uses a GPU, and the default PyPI
+# torch build pulls in several GB of unused CUDA packages.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+gymnasium==1.3.0        # stable-baselines3 needs it to load a saved policy
+numpy==2.5.1
+stable-baselines3==2.9.0
+torch==2.13.0+cpu
+pyserial==3.5           # robot/probe.py, run_policy.py, walk.py --device COM4
+bleak==3.0.2            # robot/walk.py --device BT
