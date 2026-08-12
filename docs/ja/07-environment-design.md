@@ -1,6 +1,6 @@
-# 02 — opencat-gym から変えたところ
+# 07 — 環境の設計: opencat-gym からの変更
 
-[English](../02-changes-from-opencat-gym.md)
+[English](../07-environment-design.md)
 
 このプロジェクトの出発点は
 [ger01d/opencat-gym](https://github.com/ger01d/opencat-gym) である。だが、いま走って
@@ -45,7 +45,7 @@ new_command = clip(round(command + action * STEP_ANGLE), lo, hi)
 角度ではない。シミュレータ側の実測角は、物理計算と報酬にしか使われない。
 
 その代償は
-[05-training-story.md](05-training-story.md) にはっきり書いた。負荷時のサーボ追従誤差は
+[02-training.md](02-training.md) にはっきり書いた。負荷時のサーボ追従誤差は
 ポリシーから見えない。得られるものは、学習時と実機とで観測がまったく同じ量になること
 であり、両者の数値を比較できる理由はこれ一つである。
 
@@ -191,7 +191,7 @@ upstream のペナルティは `session_steps / 2e6` としてランプする。
 | `stability_scale`・`smooth_scale` | 踏襲した安定性項とジャーク項への倍率 |
 | `forward_cap_mps` | *報酬になる*前進速度に上限を掛ける。振動による推進はシミュレーションで 0.45 m/s に達したが、この機体が歩ける速度ではない。後退は従来どおり全額課金される |
 | `contact_penalty`・`contact_force_penalty` | 足先以外のリンクの接地を、個数と法線力の両方で。upstream の `FAC_ARM_CONTACT` は前腕しか見ていない。後脚の下腿が引きずりを覚えたのはそのためである |
-| `imitation_weight`・`imitation_sigma_deg` | 実測した工場歩行への追従。下記 |
+| `imitation_weight`・`imitation_sigma_deg` | 実測した標準歩容への追従。下記 |
 | `paw_track_penalty`・`contact_track_penalty` | 参照の足先高さと接地スケジュールへの、タスク空間での追従 |
 | `hind_speed_penalty`・`front_stance_speed_penalty` | 不感帯を超える指令速度。後脚関節と、立脚中の前脚関節について |
 | `yaw_rate_penalty` | 1 deg/s を超える、*ストライド平均*の符号付きヨー角速度 |
@@ -224,6 +224,6 @@ SB3 の PPO チェックポイントで、アクターは `[256, 256]`、同梱�
 
 ## 関連
 
-- [03-physics-model.md](03-physics-model.md) — sim-to-real ギャップのもう半分。この
+- [08-physics-model.md](08-physics-model.md) — sim-to-real ギャップのもう半分。この
   ロボットの重さがどこにあるか
 - [04-firmware.md](04-firmware.md) — この文書が何度も参照した `V` トークンそのもの

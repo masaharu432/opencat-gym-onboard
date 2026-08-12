@@ -1,4 +1,4 @@
-# 01-imitation — factory-gait imitation baseline
+# 01-imitation — stock-gait imitation baseline
 
 `model.zip` (sha256 `9372f681...`), `config.json` in this directory.
 
@@ -13,7 +13,7 @@ laundered file.
 
 The clip above is the simulated rollout behind the numbers in this report —
 illustrative, not a measurement; see
-[docs/05-training-story.md](../../docs/05-training-story.md) for the
+[docs/02-training.md](../../docs/02-training.md) for the
 before/after against `02-straight`.
 
 ## What this policy is
@@ -62,7 +62,7 @@ verdict  : within kwkF envelope
 ```
 
 No falls over the 500-step (12.5 s) rollout; joint ranges, stride period and
-roll peak-to-peak all land within tolerance of the measured factory-gait
+roll peak-to-peak all land within tolerance of the measured stock-gait
 baseline.
 
 ## Real-robot results
@@ -85,5 +85,5 @@ zero communication misses and zero IMU-spike gating events on both wood and
 acrylic floors. The private run records for these sessions do not include a
 filled-in qualitative note on walking quality (straightness, drift), so none
 is claimed here beyond what was actually logged: this policy walks the
-factory gait reliably under tethered control, but was not evaluated for
+stock gait reliably under tethered control, but was not evaluated for
 straightness -- that is exactly what `policies/02-straight` adds.

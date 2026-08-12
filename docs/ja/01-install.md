@@ -2,160 +2,116 @@
 
 [English](../01-install.md)
 
-独立に導入できる二つの部分からなる。
+三つの部分からなる。**Python 環境は 2 つ作る。** 学習側（`sim/`）と実機側（`robot/`）で
+必要なパッケージが違うからで、venv もそれぞれのコードの隣に置く。
 
-- **Python 側**。ポリシーを学習し、シミュレーションで評価する。実機は要らない。
-- **ファーム側**。学習したポリシーをロボットに載せる。BiBoard V1_0 を積んだ Bittle X V2、
-  USB ケーブル、そして Arduino のツールチェーンを動かす Windows ホストが要る。
+| | 何のため | 動作確認した OS |
+|---|---|---|
+| **1. 学習側の Python**（`sim/.venv`） | ポリシーを学習し、シミュレーションで評価する。実機は要らない | WSL2 (Ubuntu 24.04) |
+| **2. 実機側の Python**（`robot/.venv`） | ロボットを動かす | Windows |
+| **3. ファームのツールチェーン** | ポリシーをロボットに書き込む。BiBoard V1_0 を積んだ Bittle X V2 と USB ケーブルが要る | Windows |
 
-以下のどの節も、そこが通ったかどうかが出力で分かるコマンドで終わる。
+**右の列は「確認したのはここ」という意味であって、要件ではない。** ベアメタルの Linux
+なら全部 Linux 側で完結する —— `arduino-cli` は Linux（x86_64・ARM64・ARMv6/7）と macOS
+のビルドも出しているし、シリアルポートも普通に見える。この分け方になっているのは、
+ここでの母艦が Windows + WSL2 だからにすぎない。
+
+Python 環境が 2 つに分かれるほうには実質的な理由がある。学習には `pybullet` が要るが、
+**pybullet は manylinux のホイールしか出していない**ので、Windows では `.tar.gz` からの
+ソースビルドになり C++ ツールチェーンが要る。一方で実機を動かす側は pybullet を一切
+使わない（`run_policy.py` は `model.zip` を読んでネットワークを回すだけ、`walk.py` は
+トークンを 1 個送るだけ）。そこで実機側は
+[`requirements-robot.txt`](../../requirements-robot.txt) という別のリストにしてある。
+
+この文書は、二つのツールチェーンを揃えるところまでを扱う。揃ったあとに何を*する*のかは
+[README](../../README.ja.md) のクイックスタートに、テストは
+[09-tests.md](09-tests.md) に、実機の立ち上げ確認は [04-firmware.md](04-firmware.md)
+にある。
 
 ---
 
-## 1. Python 側
+## 1. 学習側の Python
 
 **Python 3.12.3** で確認している。バージョンの固定は
 [`requirements.txt`](../../requirements.txt) にある。
 
-リポジトリのルートで:
+**まずシステムのパッケージから。** Debian と Ubuntu では:
 
 ```bash
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
+sudo apt install python3.12-venv build-essential
 ```
 
-Debian と Ubuntu では、`python3 -m venv` を使う前に対応する `venv` パッケージを
-入れておく必要がある（`apt install python3.12-venv`）。入っていないと最初のコマンドが
-"ensurepip is not available" で落ちる。Windows なら `py -3.12 -m venv .venv` と
-`.venv\Scripts\activate`。
+`python3.12-venv` が無いと `python3 -m venv` が "ensurepip is not available" で
+落ちる。`build-essential` が要るのは、`pybullet` が Linux ではソースからビルド
+されるため（C++ コンパイラが必要）。
+
+その上で、リポジトリのルートで。venv は学習コードの隣、`sim/.venv` に作る（理由は
+次節）:
+
+```bash
+python3 -m venv sim/.venv
+. sim/.venv/bin/activate
+pip install -r requirements.txt
+```
 
 ダウンロードが重いのは `torch`。`requirements.txt` はデフォルトの PyPI ビルドではなく
 PyTorch の CPU 専用ホイールの索引を向いている
 （`--extra-index-url .../whl/cpu`、パッケージは `torch==2.13.0+cpu`）。この
 リポジトリの学習はすべて CPU で行う（`sim/train.py` は `device="cpu"` を固定して
 いる）ので、デフォルトの PyPI ホイールだと使われない CUDA/cuDNN/triton 系のパッケージが
-数 GB 分ついてくることになる。`pybullet` は Linux ではソースからビルドされるので
-C++ コンパイラが要る。Debian と Ubuntu なら `build-essential`。
+数 GB 分ついてくることになる。
 
-### 確認
 
-```bash
-make test
-```
-
-`make test` は自己実行式のテストファイル 5 本を走らせる。pytest への依存はない。
-`all passed` が 5 回出て、終了コード 0 になれば通っている。5 本のうち最後の 1 本は
-同梱ポリシーを両方ロードし、その場で組み立てた観測を通すので、きれいに通れば
-`policies/` のチェックポイントが観測ビルダと整合していることの証明にもなる。
-
-```
-test_policy_accepts_it:
-  01-imitation: policy consumed a 249-float observation, action=[-0.058  1.    -0.567  0.809 -0.136  0.423 -0.047  0.348]
-  02-straight: policy consumed a 249-float observation, action=[ 0.024  0.409 -0.374  0.267 -0.35   0.318 -0.123 -0.001]
-
-all passed
-```
-
-本命は `sim/tests/test_env.py` で、テストは 58 個。うち 4 個はゴールデンのロールアウトを
-再生して、許容誤差ではなく完全一致を要求する。
-
-`make` が使えない環境では、同じ 5 本を手で叩けばよい。一覧は
-[`Makefile`](../../Makefile) にある。
+`make -C firmware/hosttest check` にはこれに加えて C++ コンパイラと `make` が要るが、
+ロボットは要らない。Debian と Ubuntu なら上の `build-essential` で足りている。
 
 ---
 
-## 2. 同梱ポリシーをシミュレーションで動かす
+## 2. 実機側の Python
 
-入れるものは何もない。すでに手元にあるもので動く。
+ここでは実機を Windows 側につないでいるので、実機を動かす Python も Windows に置いて
+いる。**Python 3.12.10** で確認している。Linux につないでいるなら、同じことを
+`python3 -m venv robot/.venv` で作った環境でやればよい。
 
-```bash
-python sim/gait_stats.py --model policies/02-straight/model.zip
+venv は実機側コードの隣、`robot/.venv` に作る。
+
+```powershell
+py -3.12 -m venv robot\.venv
+robot\.venv\Scripts\activate
+pip install -r requirements-robot.txt
 ```
 
-ポリシーを 500 制御ステップ（40 Hz で 12.5 s）ぶん回し、関節の可動範囲・ストライド
-周期・ロールの振幅を `kwkF` — 実機で実測した工場歩行 — と比較する。verdict の行が
-`within kwkF envelope` になれば通っている。`--video walk.mp4` を足せばロールアウトの
-描画も出る。
+### なぜ venv を 2 か所に分けるのか
 
-### 確認
+見た目の問題ではない。**リポジトリを Windows と WSL の両方からマウントしていると、
+venv を同じディレクトリに作った時点で壊れる。**
 
-```bash
-python sim/gait_stats.py --model policies/01-imitation/model.zip
-```
+- venv はプラットフォーム固有である。Linux は `bin/` を、Windows は `Scripts/` を作る。
+- `pyvenv.cfg` はディレクトリに 1 個しかなく、`home =` に作った側の**絶対パス**が入る。
 
-対照としてもう一方の同梱ポリシー。直進性の項を外しただけの同じレシピである。これも
-envelope の内側に収まるが、ロールの peak-to-peak は目に見えて大きい（19.40 deg 対
-14.30）。両ポリシーの数値はそれぞれの `report.md` に記録してある。
+したがって同じ `.venv/` に両方作ると、後から作ったほうが `pyvenv.cfg` を上書きし、
+先に作ったほうが壊れる。ディレクトリが消えるわけではないので気づきにくく、`bin/` と
+`Scripts/` が同居した状態だけが残る。
+
+`sim/.venv` と `robot/.venv` に分けておけば、この衝突が起こりようがない。どちらも
+`.gitignore` の `.venv/` に掛かるので、コミットに紛れ込む心配もない。リポジトリの外
+（`%USERPROFILE%\venvs\bittle` など）に置いてもよい。要は同じ場所に作らなければよい。
+
+### 実機側に pybullet が無い理由
+
+[`requirements-robot.txt`](../../requirements-robot.txt) には **pybullet も
+tensorboard も入っていない。** これは削り忘れではなく意図で、実機側は何もシミュレート
+しないからである。おかげで Windows 側は全部ホイールで入り、C++ ツールチェーンが要らない。
 
 ---
 
-## 3. 学習のスモークラン
+## 3. ファームのツールチェーン
 
-```bash
-python sim/train.py --steps 20000 --name docs_smoke
-```
-
-並列環境 8 本での PPO。`--steps` は下限であって、ロールアウトバッファの都合で切り上が
-るため、20,000 は 32,768 になる。`sim/runs/docs_smoke_1/` が作られ、その中に
-`model.zip`・`config.json`・TensorBoard のイベントファイルが入る。最後に、いま書いた
-モデルに対する `gait_stats.py` のコマンドが表示される。`sim/runs/` は gitignore して
-ある。
-
-2 万ステップは配線の通し確認であって学習ではない。この結果は歩かない。本番は
-1–2 M ステップである。同梱ポリシーが実際に何で学習されたかは
-[05-training-story.md](05-training-story.md) にある。
-
-### 確認
-
-最後の数行が生成物の場所を示す（所要時間とレートは当然、機械次第である）。
-
-```
-elapsed   : 46.6s for 32,768 steps (703 steps/s with 8 envs)
-model     : .../sim/runs/docs_smoke_1/model.zip
-config    : .../sim/runs/docs_smoke_1/config.json
-
-evaluate the gait against the real kwkF baseline:
-  ./gait_stats.py --model .../sim/runs/docs_smoke_1/model.zip --dt 0.025
-```
-
----
-
-## 4. オンボードの計算を、ホスト上で突き合わせる
-
-C++ コンパイラと `make` が要るが、ロボットは要らない。ファームがコンパイルするのと
-まったく同じヘッダをコンパイルし、Python から書き出したゴールデンに対して走らせる。
-
-```bash
-make -C firmware/hosttest check
-```
-
-期待される出力 — 5 行、すべて `PASS`:
-
-```
-policy_forward PASS: max abs err 1.192e-07 (tol 5.0e-04) over 8 vectors
-policy_forward PASS: max abs err 1.409e-04 (tol 5.0e-02) over 8 vectors
-obs port (gz) PASS: max abs err 5.960e-08 (tol 1.0e-05) over 10 steps
-notch PASS: max abs err 5.722e-06 (tol 1e-4)
-obs port PASS: max abs err 4.899e-06 (tol 1.0e-05) over 10 steps
-```
-
-最初の 2 行は、同じ順伝播を float32 と float16 の 2 通りでビルドしたものである。
-それぞれの許容誤差が何を言っているのか、そしてなぜこれが「ロボットは学習時と同じ数値を
-計算している」を願望ではなく検証可能な主張に変える検査なのかは
+ここは、バージョンを間違えると黙って 1 日を失う場所である。だからバージョンは厳密に
+書く。この節の範囲ではまだロボットは要らない。揃えたツールチェーンで何をするのかは
 [04-firmware.md](04-firmware.md) にある。
 
----
-
-## 5. ファーム側
-
-ここから先はロボットが要る。そしてここは、バージョンを間違えると黙って 1 日を失う
-場所でもある。だからバージョンは厳密に書く。
-
-**書き込む前に [04-firmware.md](04-firmware.md) を読むこと。** 書き込みは工場ファームを
-上書きする。何をどう変えてあり、なぜそうしたのかはその文書にある。
-
-### ツールチェーン
+### バージョン
 
 | 項目 | バージョン | 備考 |
 |---|---|---|
@@ -164,13 +120,41 @@ obs port PASS: max abs err 4.899e-06 (tol 1.0e-05) over 10 steps
 | ArduinoJson | 7.4.3 | sketch は v7 の `JsonDocument` API を使う。6.x ではコンパイルが通らない |
 | MU Vision Sensor 3 | 1.2.2 | ライブラリインデックスに無い。<https://github.com/mu-opensource/MuVisionSensor3> から手動で入れる |
 
-MU Vision Sensor のライブラリは、カメラを無効にしていても必要である。
+### 入手先
+
+`arduino-cli` は実行ファイル 1 個である。`latest` は rc に転送されるので使わず、
+GitHub のリリースページから固定版を取る。
+
+<https://github.com/arduino/arduino-cli/releases/tag/v1.5.1>
+
+ここで確認したのは `arduino-cli_1.5.1_Windows_64bit.zip` だが、同じタグに
+`Linux_64bit`・`Linux_ARM64`・`Linux_ARMv6/v7`・`macOS_64bit`・`macOS_ARM64` の
+tarball も並んでいる。
+
+どこに展開してもよい。`PATH` に通すか、`flash.ps1 -ArduinoCli` にフルパスを渡す。
+その実行ファイルから:
+
+```powershell
+arduino-cli config init
+arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli core install esp32:esp32@2.0.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli lib install "ArduinoJson@7.4.3"
+```
+
+`arduino-cli core list` と `arduino-cli lib list` に、ちょうど上のバージョンが出れば
+よい。Arduino IDE でも同じことができる。重要なのはバージョンであって、フロントエンド
+ではない。
+
+MU Vision Sensor のライブラリはインデックスに無い。
+<https://github.com/mu-opensource/MuVisionSensor3> から取得して Arduino の
+`libraries/` フォルダに置く。これは**カメラを無効にしていても必要**である。
 `firmware/OpenCatEsp32/src/camera.h` が `MuVisionSensor.h` を機能ガードの外側で
 include しており、その `camera.h` 自体が無条件に include されるからである。
 
-ESP32 core 本体にも 1 箇所だけパッチが要る。インストール済みの 2.0.12 パッケージの中の、
-`sdkconfig.h` の `qio_qspi` 版の末尾に追記する（`qio_qspi` を選ぶのは、下の Flash Mode
-が QIO だからである）:
+### core への 1 箇所のパッチ
+
+インストール済みの 2.0.12 パッケージの中の、`sdkconfig.h` の `qio_qspi` 版の末尾に
+次を追記する（`qio_qspi` を選ぶのは、下の Flash Mode が QIO だからである）。
 
 ```c
 #define CONFIG_DISABLE_HAL_LOCKS 1
@@ -203,98 +187,38 @@ Module を選び、設定は次のとおり。
 esp32:esp32:esp32:UploadSpeed=921600,CPUFreq=240,FlashFreq=80,FlashMode=qio,FlashSize=4M,PartitionScheme=min_spiffs,DebugLevel=none,PSRAM=disabled
 ```
 
-### 重みヘッダ
+### シリアルポート
 
-`firmware/OpenCatEsp32/src/policyWeights.h` が無いとビルドは始まらない。これは
-チェックポイントから生成するもので、このリポジトリに入っているのは
-`policies/02-straight` のものである。作り直したいとき、あるいは別のポリシーを
-ファームに載せたいときは:
+ロボットの BiBoard V1 の USB ポートと PC の USB ポートを USB ケーブルで直結すると、
+ボードは USB シリアルポートとして見える。Windows なら `COM4` のような名前、Linux なら
+`/dev/ttyUSB0` あたり（ドライバは CH343）。以下の例が `COM4` なのは、ここでの実機が
+Windows につながっているからにすぎない。
 
-```bash
-python sim/export_weights.py policies/02-straight/model.zip
-```
+実機と話すものはすべて —— `flash.ps1`、`robot/scripts/` の PowerShell スクリプト、
+`robot/run_policy.py --serial`、`robot/walk.py --device` —— このポートが空いている必要が
+ある。書き込む前に、ポートを掴んでいるブリッジやポリシーランナーを止めること。
 
-このヘッダは、重みの float32 像と float16 像の両方、ネットワークの次元、指令の積分に
-使う定数、モデルの短い内容ハッシュ（`POLICY_MODEL_ID`）、そしてホスト側テストと
-ロボット自身の自己テストの双方が突き合わせる (観測, 行動) のゴールデン 8 組を持って
-いる。
-
-### ビルドと書き込み
-
-`firmware/flash.ps1`（PowerShell、Windows）はコンパイルと書き込みを 1 手でやる。これは
-意図的である。ソースより古いバイナリを書き込むのは、簡単に起き、そして高くつく
-間違いだからである。重みヘッダが無ければ動き出さないし、これから書き込むモデル ID を
-表示してから進む。
-
-sketch は自分の位置からの相対で解決するが、以下の例は `firmware/` から書いてある。
-
-```powershell
-cd firmware
-.\flash.ps1 -CompileOnly            # build only, print the binary size
-.\flash.ps1 -Port COM4              # build and upload
-```
-
-`-CompileOnly` は上のツールチェーンだけで動き、ロボットは要らない。これは実行して
-検証済みである。Windows・`arduino-cli` 1.5.1 で、重みヘッダの前提条件を強制し、
-これから書き込むモデル ID を表示し、1,599,136 バイトのバイナリを作った（ツールチェーン
-ごとのサイズは [04-firmware.md](04-firmware.md) 参照）。`-Port COM4` での書き込みと、
-下にある基板上の `yt` 自己テストは**実機依存**である。ロボットが手元に無いと検証できない。
-
-既定のビルドは重みを float16 に量子化する（`-DPOLICY_F16`）。`-F32` を付けると
-フル精度版になる。A/B には有用だが、このハードウェアでは 40 Hz の予算に収まらない。
-
-**IMU の設定やファームの世代が変わる書き込みをしたあとは、必ずジャイロを再較正
-すること。** ロボットを水平に置き、手を触れずに `gc` を送る。NVS に入っているオフセットは
-生の LSB カウントなので、フルスケールレンジが変わると意味を失う。
-
-### 確認
-
-シリアルモニタを **921600 baud** で開き、次を送る。
-
-```
-V~
-```
-
-終端文字に注意すること。大文字トークンはバイナリ引数を取るので、終端は改行ではなく
-`~` である。`V` に改行を付けても動きはするが、往復のたびに 10 ms のタイムアウトを
-支払うことになる。健全な応答は、タブ区切りの整数 14 個からなる 1 行である。関節角
-8 個（degree）に続いて yaw・pitch・roll と角速度 3 個。後者はいずれも 10 倍した値である。
-
-続けて、オンボードのポリシーを確かめる。
-
-```
-yt
-```
-
-自己テストは 8 組のゴールデンベクトルを ESP32 上のネットワークに通し、モデル ID、
-ゴールデンに対する最悪誤差、推論時間（マイクロ秒）を表示する。この誤差は、
-`make -C firmware/hosttest check` がホスト上の float16 ビルドについて報告した値と
-一致していなければならない。その一致こそがゴールデンベクトルの存在理由である。同梱の
-`02-straight` ポリシーでは、推論時間の実測は 25,000 µs の予算に対して 24,082 µs だった。
-
-`y` 単体でオンボード歩行の開始と停止をする。ロボットは床に置き、電池スイッチを入れ、
-手をすぐ届く位置に置いておくこと。
-
-### PC 駆動の推論
-
-三通りの実行方法（[README](../../README.ja.md) 参照）の真ん中——オンボードでも
-シミュレーションでもない方法。`robot/run_policy.py` は直接のシリアル接続、または
-TCP ブリッジ（`scripts/bittle_bridge.ps1`）でループを閉じる。`V` トークンを読み、
-PC 側でネットワークを走らせ、`L` で関節目標を書き戻す:
-
-```bash
-python robot/run_policy.py --model policies/02-straight/model.zip --serial COM4
-```
-
-**実機が要る**: ロボットを接続し、電池を入れておくこと。`--serial COM4` に
-シミュレーションの代替はない——OS がロボットを列挙するポートを指定する。
-`--host`/`--port` は代わりに TCP ブリッジと話す。WSL から `usbipd` なしで
-これを動かすための経路である。
+WSL2 は Windows の COM ポートを直接は見られない。読み取り用途なら、Windows 側で
+`robot/scripts/bittle_bridge.ps1`（COM↔TCP ブリッジ）を走らせて
+`run_policy.py --host/--port` をそこへ向ければよい。ただし **40 Hz の閉ループは
+Windows 直接（`--serial COM4`）が標準**である。理由と実測は
+[05-tethered-inference.md](05-tethered-inference.md) にある。
 
 ---
 
-## 次に読むもの
+## 次に進む先
 
-- [02-changes-from-opencat-gym.md](02-changes-from-opencat-gym.md) — この環境が
-  何を違うやり方でやっているか、そしてその理由
-- [05-training-story.md](05-training-story.md) — 同梱ポリシーがどう作られたか
+実際に作業が進む順に。
+
+- [02-training.md](02-training.md) — ポリシーを学習する
+- [03-simulation-check.md](03-simulation-check.md) — 実機に触れる前に、動画で見て
+  数値で測る
+- [04-firmware.md](04-firmware.md) — ファームの変更内容と、ビルド・書き込み
+- [05-tethered-inference.md](05-tethered-inference.md) — PC をループに入れたまま
+  歩かせる
+- [06-onboard-inference.md](06-onboard-inference.md) — ネットワークを基板に載せ、
+  ケーブルを外す
+
+背景。手順ではなく理由が要るときに:
+[07-environment-design.md](07-environment-design.md) と
+[08-physics-model.md](08-physics-model.md)。

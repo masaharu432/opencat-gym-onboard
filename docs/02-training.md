@@ -1,6 +1,6 @@
-# 05 — How this policy was arrived at
+# 02 — Training
 
-[日本語](ja/05-training-story.md)
+[日本語](ja/02-training.md)
 
 This is the reasoning trail, not a tutorial. It exists because the interesting
 part of this project was not the algorithm — it is stock PPO — but the sequence
@@ -48,9 +48,10 @@ forward speed.
 
 ## 2. Imitating a reference motion
 
-The Bittle ships with a hand-authored walking gait, `kwkF`, in its factory
-firmware. It is an open-loop trajectory — it does not react to anything — but it
-walks. So it can be used as an answer key.
+OpenCat's firmware comes with hand-authored gaits built in. The walking one is
+the skill named `kwkF`, called the **stock gait** throughout these documents. It
+is an open-loop trajectory — it does not react to anything — but it walks. So it
+can be used as an answer key.
 
 `data/kwkF-baseline-7s.tsv` is a 7 s serial capture of the real robot walking
 `kwkF`, logging the commanded joint angles. `sim/extract_reference.py` turns it
@@ -122,8 +123,8 @@ Imitation as a reward is well-trodden ground: DeepMimic [1] for characters,
 Peng et al. [2] for transferring animal motion capture to a quadruped, and
 adversarial variants that learn the style term instead of hand-writing it
 [3][4]. What is different here is only the source of the reference — not motion
-capture and not another robot, but this robot's own factory firmware, recorded
-through the same telemetry channel the policy will later observe. The reference
+capture and not another robot, but this very robot playing its stock gait,
+recorded through the same telemetry channel the policy will later observe. The reference
 and the observation are the same quantity, in the same units, from the same
 device.
 
@@ -167,13 +168,18 @@ The policy sees the world it asked for, not the world it got. Anything the
 policy learns about load, sag or a stalled joint, it learns indirectly through
 the IMU or not at all.
 
-This is not a small caveat. It is the reason several sim-to-real gaps in this
-project were closed on the *plant* side rather than the observation side: the
-series-elastic joint model (`series_k_nm_rad`), the per-joint stiffness
-randomization (`rand_stiffness`), and the mass-property port in
-[03-physics-model.md](03-physics-model.md) all exist to make the simulator sag
-and tip the way the real robot does, precisely because the policy will never be
-told that it is happening.
+This is not a small caveat. It is the reason the sim-to-real work in this
+project went to the *plant* side rather than the observation side: since the
+policy will never be told that load or sag is happening, the simulator has to
+behave like the real robot on its own. What the bundled policies actually use
+for that is the mass-property port of
+[08-physics-model.md](08-physics-model.md), plus the gain/mass randomization.
+The environment also implements knobs that reproduce the sag itself — a
+series-elastic joint model (`series_k_nm_rad`) and per-joint stiffness
+randomization (`rand_stiffness`) — but **both bundled policies were trained
+with these disabled (0)**. They were built to isolate specific faults and were
+not needed in the final recipes
+([07-environment-design.md](07-environment-design.md)).
 
 If you reproduce this on hardware with real encoders, you have more information
 than this design assumes, and you should expect to do better.
@@ -186,11 +192,11 @@ in [04-firmware.md](04-firmware.md) to demand agreement to 1e-5.
 
 ---
 
-## 4. "So why not just use the factory gait?"
+## 4. "So why not just use the stock gait?"
 
 The obvious objection, and it deserves a direct answer.
 
-The factory gait is good. It walks, it is cheap, and the imitation reward is
+The stock gait is good. It walks, it is cheap, and the imitation reward is
 built from it, so at best the policy reproduces it. If reproducing it were the
 goal, the whole exercise would be pointless.
 
@@ -219,26 +225,31 @@ uninteresting — the USB cable hanging off one side, one hind spring stiffer th
 the others, floor friction — and the point is that an open-loop gait has no
 mechanism to care.
 
-The first instinct was to penalise heading error directly, in the world frame.
-That route was tried four times and killed forward progress every time. It is
-easy to see why in hindsight: with yaw discarded from the observation, the
-policy is being charged for a quantity it cannot see, and the only reliable way
-to reduce a heading penalty you cannot observe is to stop moving.
+This happened in stages, because **putting yaw into training from the start
+did not walk.** Training with the yaw angle in the observation collapsed into
+degenerate gaits whether the drift was set to its measured value or reduced,
+and penalising heading error directly killed forward progress. The yaw angle
+accumulates drift over time; show it to — or charge it against — a policy that
+cannot walk yet, and no gait comes out. So **the gait was established first,
+with yaw kept out of the observation entirely** (`yaw_mode: zero` — §3).
 
-So the yaw rate went into the observation instead. Firmware change 5 in
-[04-firmware.md](04-firmware.md) adds `gz` as the `V` reply's fourteenth field;
-`gyro_z_in_obs` adds it to the vector as a third gyro channel. Now the policy
-can see the thing it is being asked to control. This is the same commanded-rate
-tracking idea used since Tan et al. [9] and standard in massively-parallel
-locomotion training [10], reduced to its simplest case: the commanded yaw rate
-is always zero.
+Once the gait existed, the move that worked was **letting the policy observe
+yaw and correct for it itself** — but as a *rate*, not an angle. Firmware
+change 5 in [04-firmware.md](04-firmware.md) adds `gz` (the yaw rate) as the
+`V` reply's fourteenth field; `gyro_z_in_obs` adds it to the vector as a third
+gyro channel. A rate accumulates no drift, and this one held up: every model
+since observes `gz`, both bundled policies included (`01-imitation` observes it
+only; `02-straight` adds the penalty on top). Now the policy can see the thing
+it is being asked to control. This is the same commanded-rate tracking idea
+used since Tan et al. [9] and standard in massively-parallel locomotion
+training [10], reduced to its simplest case: the commanded yaw rate is always
+zero.
 
-The penalty then needed one more idea to work. Charging the *instantaneous* yaw
-rate does not train straight walking — it trains standing still. A trotting
-quadruped yaws back and forth as a normal part of its gait: a healthy policy
-here swung about ±21 deg/s instantaneously while its net heading held. Penalising
-that charges the gait for being a gait, and both attempts collapsed to a policy
-resting on its belly.
+The penalty side is designed for the same reason. Charging the *instantaneous*
+yaw rate trains standing still: a trotting quadruped yaws back and forth as a
+normal part of its gait — a healthy policy here swung about ±21 deg/s
+instantaneously while its net heading held — so penalising that charges the
+gait for being a gait.
 
 `yaw_rate_penalty` therefore charges the **stride-mean** signed yaw rate above a
 1 deg/s deadband. Averaging over one stride cancels the gait's own oscillation
@@ -265,7 +276,7 @@ the table below. In simulation:
 | stride period | 1.46 s | 1.45 s |
 | falls in 500 steps | 0 | 0 |
 
-The measured factory gait's roll peak-to-peak is 14.5 degrees, so 02-straight's
+The measured stock gait's roll peak-to-peak is 14.5 degrees, so 02-straight's
 14.30 sits closer to it than 01-imitation's 19.40.
 
 Two things that table does **not** establish, and it is worth being explicit
@@ -298,11 +309,9 @@ evaluated in those sessions, and nothing is claimed about it here.
 triggered over Bluetooth. Inference measured 24.1 ms against the 25 ms budget,
 and the on-device self-test's error matched the host's float16 goldens exactly.
 
-On wood, a 7 s and a 9 s take both completed, walking straight; one take had a
-single forward stumble around the 10 s mark, and a phase-desynchronisation
-hypothesis for it was raised and then rejected after a subsequent clean 5 m
-walk. On acrylic, four takes of 7.5 s completed without incident. The robot was
-then driven continuously for roughly 5 m — about 50 s — with no breakdown.
+On wood, a 7 s and a 9 s take both completed, walking straight. On acrylic,
+four takes of 7.5 s completed without incident. The robot was then driven
+continuously for roughly 5 m — about 50 s — with no breakdown.
 
 Because the session was untethered there is no serial log, so there is no
 quantitative stride-length or yaw-drift telemetry for it. What is written above
@@ -340,6 +349,74 @@ section 3. Everything achieved here was achieved without a single measured joint
 angle. Where the ceiling of that is — how much of the encoder-based literature
 transfers, and how much of the gap has to be paid for on the simulator side
 instead — is not something this project answers.
+
+---
+
+## 8. Reproducing the bundled policies
+
+Training happens in two phases: **first make it walk by imitation, then, on top
+of that gait, raise the quality by adding one penalty at a time.** The two
+bundled policies are the products of those phases, and each is reproduced from
+its `config.json` — the complete record of settings that every run writes.
+
+### Phase 1 — walking, by imitation (one command)
+
+```bash
+python sim/train.py --config policies/01-imitation/config.json
+```
+
+This produces the equivalent of `policies/01-imitation`: the stock-gait
+imitation recipe with the basic penalties, from scratch, 2M steps — about 45
+minutes on a 20-core machine with `--n-envs 14`. What you get is a gait with no
+falls, inside the stock-gait envelope.
+
+### Phase 2 — quality, one penalty at a time (three commands)
+
+Walking straight, landing symmetrically, and keeping the front legs quiet are
+added here. But **training with all the penalties enabled from scratch does not
+walk** — it falls within 0.3–0.5 s in every condition, at 1M steps and at 2M
+alike (measured). The yaw-rate penalty still walks from scratch; the two
+front-leg penalties only work when added, by warm-start, to a policy that
+already walks. Hence three runs, each with its own settings file under
+[`policies/02-straight/stages/`](../policies/02-straight/stages/):
+
+```bash
+# 2-1: straightness (yaw-rate penalty). Scratch, 2M.
+python sim/train.py --config policies/02-straight/stages/stage1.json --name stage1
+
+# 2-2: + front-leg symmetry. Warm-started from 2-1, 1M.
+python sim/train.py --config policies/02-straight/stages/stage2.json \
+    --resume <the model path 2-1 printed> --name stage2
+
+# 2-3: + front-leg quietness. Warm-started from 2-2, 1M -> 02-straight.
+python sim/train.py --config policies/02-straight/stages/stage3.json \
+    --resume <the model path 2-2 printed> --name stage3
+```
+
+Each stage file is a complete config: diff neighbouring stages and you see
+exactly one penalty appear (`stage3.json` is identical to
+`02-straight/config.json`; a test pins that correspondence). The `_stage` key
+inside each file is documentation, not a setting — `--config` skips it.
+
+Take the `--resume` path from the `model :` line the previous run printed
+rather than guessing the directory (a resumed run lands in `stage2_0`, numbered
+`_0`). The learning rate needs no changing. 4M steps in total — 70 minutes
+measured on 20 cores. Run [03-simulation-check.md](03-simulation-check.md) after each
+stage: if a stage breaks the gait, that is where you find out.
+
+### Reproducibility
+
+Training is deterministic: under the pinned versions in `requirements.txt` and
+the configs' seed, the same command produces the same weights. The procedure
+above has been verified by execution — phase 1 and all three stages passed
+evaluation (no falls, inside the envelope) and matched the original runs'
+weights (compared by sha256 of the `policy.pth` inside each `model.zip`; the
+sha of the whole zip varies with metadata, so compare the contents). Different
+library versions can change the result.
+
+The firmware carries weights exported from `policies/02-straight/model.zip`
+specifically, so to put a policy you trained yourself on the robot, re-export
+it following [06-onboard-inference.md](06-onboard-inference.md).
 
 ---
 

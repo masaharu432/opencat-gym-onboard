@@ -1,6 +1,6 @@
-# 02 — What changed from opencat-gym
+# 07 — Environment design: what changed from opencat-gym
 
-[日本語](ja/02-changes-from-opencat-gym.md)
+[日本語](ja/07-environment-design.md)
 
 [ger01d/opencat-gym](https://github.com/ger01d/opencat-gym) is where this
 project started. It is not what this project runs. This document is the
@@ -49,7 +49,7 @@ simulating — is what goes into the observation history. The simulator's measur
 angles are used only for physics and for the reward.
 
 The cost of this is stated plainly in
-[05-training-story.md](05-training-story.md): servo tracking error under load is
+[02-training.md](02-training.md): servo tracking error under load is
 invisible to the policy. The benefit is that the observation is the same
 quantity in training and on hardware, which is the only reason the numbers can
 be compared at all.
@@ -207,7 +207,7 @@ behaviour exactly:
 | `stability_scale`, `smooth_scale` | multipliers on the adopted stability and jerk terms |
 | `forward_cap_mps` | caps the *rewarded* forward speed. Vibration-driven propulsion reached 0.45 m/s in simulation, a speed this robot cannot walk; backward motion still costs in full |
 | `contact_penalty`, `contact_force_penalty` | non-paw links touching the ground, by count and by normal force. Upstream's `FAC_ARM_CONTACT` covers only the front arms, which is how the rear lower legs learned to drag |
-| `imitation_weight`, `imitation_sigma_deg` | tracking the measured factory gait; see below |
+| `imitation_weight`, `imitation_sigma_deg` | tracking the measured stock gait; see below |
 | `paw_track_penalty`, `contact_track_penalty` | task-space tracking of the reference paw height and contact schedule |
 | `hind_speed_penalty`, `front_stance_speed_penalty` | command speed above a deadband, on the hind joints and on front joints during stance |
 | `yaw_rate_penalty` | the *stride-mean* signed yaw rate above 1 deg/s |
@@ -243,7 +243,7 @@ before it evaluates.
 
 ## See also
 
-- [03-physics-model.md](03-physics-model.md) — the other half of the sim-to-real
+- [08-physics-model.md](08-physics-model.md) — the other half of the sim-to-real
   gap: what the robot weighs and where
 - [04-firmware.md](04-firmware.md) — the `V` token this document keeps
   referring to

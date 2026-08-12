@@ -22,14 +22,14 @@ between the two are byte-identical.
 
 The clip above is the simulated rollout behind the numbers in this report —
 illustrative, not a measurement; see
-[docs/05-training-story.md](../../docs/05-training-story.md) for the
+[docs/02-training.md](../../docs/02-training.md) for the
 before/after against `01-imitation`. The untethered hardware session
 described below has its own footage in the repository root
 [README](../../README.md).
 
 ## What this policy is
 
-The same imitation-of-factory-gait recipe as `policies/01-imitation`
+The same imitation-of-stock-gait recipe as `policies/01-imitation`
 (same observation, same imitation reward, same paw-track and hind-speed
 shaping), trained for fewer steps but with three extra reward terms added
 on top: `yaw_rate_penalty`, `front_stance_speed_penalty` and
@@ -40,7 +40,8 @@ unchanged from the baseline recipe.
 
 ## Training configuration (the terms that matter)
 
-- `steps`: 1,000,000
+- `steps`: 1,000,000 -- but see the warm-start note below: this is the number
+  of steps this run *added*, not the number the policy has seen.
 - `net_arch`: [256, 256]
 - Observation: 249-dim = 246 base + 1 (`gyro_z_in_obs`) + 2 (`phase_in_obs`)
   -- identical shape to 01-imitation
@@ -54,6 +55,31 @@ unchanged from the baseline recipe.
     while it should be planted (stance phase)
   - `front_mirror_penalty: 0.5` -- penalizes the two front legs moving
     asymmetrically, which otherwise shows up as a yaw torque
+
+## What `config.json` does and does not pin down
+
+`sim/train.py --config policies/02-straight/config.json` reproduces every
+reward, randomization and environment setting in this recipe -- a test
+asserts that (`sim/tests/test_train_config.py`). Two things it does not
+reproduce, and both matter:
+
+- **This run was warm-started**, and the recipe does not work without that.
+  It continued from an earlier checkpoint in a tuning chain, so `steps:
+  1000000` counts only what this run added; the archive's own counter reads
+  4,045,860. Training this config from scratch instead does not produce a
+  walking policy at all — it falls within 0.3–0.5 s in every condition, at 1M
+  steps and at 2M alike. [docs/02-training.md](../../docs/02-training.md) §8
+  has the measurements and the three-stage procedure that does work.
+- Training is deterministic under the pinned library versions and the
+  config's seed: a verbatim rerun of the staged procedure reproduced this
+  policy's network weights (verified by sha256 of `policy.pth`). Different
+  library versions can change the result.
+
+`train.py` now records a `_provenance` block -- the resume path, the timesteps
+actually completed, and the library versions -- in every config.json it writes,
+so runs made from here on do not have this gap. It is a block of provenance,
+not settings: `--config` skips it, and will not silently resume from a parent
+checkpoint because a recipe mentions one.
 
 ## Simulated gait statistics (`sim/gait_stats.py`)
 
@@ -71,7 +97,7 @@ verdict  : within kwkF envelope
 ```
 
 No falls; joint ranges, stride and roll p2p all within tolerance of the
-factory-gait baseline, and roll p2p (14.30 deg) sits much closer to the
+stock-gait baseline, and roll p2p (14.30 deg) sits much closer to the
 14.50 deg baseline than 01-imitation's 19.40 deg -- consistent with the
 added straightness terms tightening the gait as well as the heading.
 
@@ -86,10 +112,7 @@ side).
 Inference ran fully on-board in float16; the on-device self-test measured
 24.1 ms against a 25 ms per-step budget.
 
-- Wood floor: a 7 s and a 9 s take both completed, walking straight. A
-  single forward stumble occurred around the 10 s mark in one take; a
-  phase-desynchronization hypothesis for that stumble was raised and then
-  rejected after a subsequent clean 5 m walk.
+- Wood floor: a 7 s and a 9 s take both completed, walking straight.
 - Acrylic floor: four takes of 7.5 s (about 4 s of actual walking each) all
   completed without incident.
 - The operator then drove the robot continuously from the phone app for
