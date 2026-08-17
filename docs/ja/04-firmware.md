@@ -149,12 +149,20 @@ sketch は自分の位置からの相対で解決するが、以下の例は `fi
 cd firmware
 .\flash.ps1 -CompileOnly            # build only, print the binary size
 .\flash.ps1 -Port COM4              # build and upload
+.\flash.ps1 -Port COM4 -ArduinoCli 'C:\tools\arduino-cli\arduino-cli.exe'
 ```
 
-`-CompileOnly` はツールチェーンだけで動き、ロボットは要らない。これは実行して検証済み
-である。Windows・`arduino-cli` 1.5.1 で、重みヘッダの前提条件を強制し、これから書き込む
-モデル ID を表示し、1,599,136 バイトのバイナリを作った。`-Port COM4` での書き込みは
-**実機依存**であり、ロボットが手元に無いと検証できない。
+スクリプトは `arduino-cli` を名前で呼ぶので、`PATH` に通っている必要がある。
+[01-install.md](01-install.md) のとおり zip をどこかに展開しただけなら、3 例目の
+ように `-ArduinoCli` に実行ファイルのフルパスを渡すこと。これを忘れるのがこの
+スクリプトの一番ありそうな最初の失敗で、コンパイルが始まる前に PowerShell が
+`CommandNotFoundException` で止まる。
+
+どちらの経路も、Windows・`arduino-cli` 1.5.1 で実行して検証済みである。
+`-CompileOnly` は重みヘッダの前提条件を強制し、これから書き込むモデル ID を表示し、
+1,599,136 バイトのバイナリを作った。続けてフルの `flash.ps1` でそのビルドを実機に
+書き込み、その機体が `yt` を通り、歩いた ——
+[06-onboard-inference.md](06-onboard-inference.md) の実測値はこの機体のものである。
 
 既定のビルドはポリシーの重みを float16 に量子化する（`-DPOLICY_F16`）。`-F32` を付けると
 フル精度版になる。A/B には有用だが、40 Hz の予算に収まらない。どちらも

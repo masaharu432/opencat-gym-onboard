@@ -155,13 +155,22 @@ written from `firmware/`:
 cd firmware
 .\flash.ps1 -CompileOnly            # build only, print the binary size
 .\flash.ps1 -Port COM4              # build and upload
+.\flash.ps1 -Port COM4 -ArduinoCli 'C:\tools\arduino-cli\arduino-cli.exe'
 ```
 
-`-CompileOnly` needs only the toolchain, not the robot, and has been verified by
-execution on Windows with `arduino-cli` 1.5.1: it enforced the weights-header
-precondition, printed the model id it was about to flash, and produced a
-1,599,136-byte binary. Uploading with `-Port COM4` is **hardware-gated** — it
-needs the robot in hand and remains unverified without it.
+The script invokes `arduino-cli` by name, so it must be on `PATH` — if you
+unpacked the pinned build into a directory instead, as
+[01-install.md](01-install.md) suggests, pass the executable's full path as
+`-ArduinoCli` (third example). Forgetting this is the script's most likely
+first failure: PowerShell stops with `CommandNotFoundException` before the
+compile starts.
+
+Both paths have been verified by execution on Windows with `arduino-cli`
+1.5.1: `-CompileOnly` enforced the weights-header precondition, printed the
+model id it was about to flash, and produced a 1,599,136-byte binary; a full
+`flash.ps1` upload then put that build on a robot, which passed `yt` and
+walked — the measurements in
+[06-onboard-inference.md](06-onboard-inference.md) are from that board.
 
 The default build quantises the policy weights to float16 (`-DPOLICY_F16`);
 `-F32` builds the full-precision variant, which is useful for an A/B but does
