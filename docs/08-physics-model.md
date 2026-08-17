@@ -16,16 +16,20 @@ joint origin. A model like that will not fall forwards the way the real robot
 does, will not bounce the way it does, and will not agree with it about how
 hard it is to lift the front legs.
 
-`sim/models/port_inertia.py` replaces the mass properties with measured ones
-and writes `sim/models/bittle_esp32_v2inertia.urdf`. It changes nothing else.
+What is missing comes from another model of the same robot, built in far more
+detail. `sim/models/port_inertia.py` converts the mass properties of a MuJoCo
+model built from weighed parts into this URDF's links and frames, and writes
+`sim/models/bittle_esp32_v2inertia.urdf`. Masses, centres of mass and inertia
+tensors only — it changes nothing else.
 
 ## Where the numbers come from
 
+They are taken wholesale from
 [MarcHesse/bittle-mujoco](https://github.com/MarcHesse/bittle-mujoco)
-(Apache-2.0) is a MuJoCo model of the same robot built from weighed parts. Its
-`bittle.xml` is redistributed here as `sim/models/bittle.xml` for exactly one
-purpose: it is the source of the mass properties. Nothing at runtime reads it;
-only the porting script does.
+(Apache-2.0), a MuJoCo model of the same robot built from weighed parts — every
+number this project needs is already in it. That is why its `bittle.xml` is
+redistributed here as `sim/models/bittle.xml`, and it has exactly one use: input
+to the porting script. Nothing at runtime reads it.
 
 ## What the port produces
 

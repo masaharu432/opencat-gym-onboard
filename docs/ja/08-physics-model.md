@@ -13,15 +13,18 @@ PyBullet は黙って衝突プリミティブから慣性を計算し直す。�
 こういうモデルは、実機と同じようには前に倒れないし、同じようには跳ねないし、前脚を
 持ち上げるのがどれだけ大変かについても実機と意見が合わない。
 
-`sim/models/port_inertia.py` は質量特性を実測値で置き換え、
-`sim/models/bittle_esp32_v2inertia.urdf` を書き出す。それ以外は何も変えない。
+足りないぶんは、同じロボットをもっと詳細に作ってある別のモデルから持ってくる。
+`sim/models/port_inertia.py` が、部品ごとに秤量されて作られた MuJoCo モデルの質量特性を
+この URDF のリンクと座標系へ変換して置き換え、`sim/models/bittle_esp32_v2inertia.urdf`
+を書き出す。質量・重心・慣性テンソルだけで、それ以外は何も変えない。
 
 ## 数値の出所
 
-[MarcHesse/bittle-mujoco](https://github.com/MarcHesse/bittle-mujoco)（Apache-2.0）は、
-同じロボットを部品ごとに秤量して作られた MuJoCo モデルである。その `bittle.xml` を
-`sim/models/bittle.xml` として再配布しているのは、ただ一つの目的のため — 質量特性の
-出所だからである。実行時にこれを読むものは無く、読むのは移植スクリプトだけである。
+[MarcHesse/bittle-mujoco](https://github.com/MarcHesse/bittle-mujoco)（Apache-2.0）の
+成果をそのまま使わせてもらっている。同じロボットを部品ごとに秤量して作られた MuJoCo
+モデルで、このプロジェクトが要る数値はすべてそこに揃っている。その `bittle.xml` を
+`sim/models/bittle.xml` として再配布しているのはそのためであり、用途はこの一つ、
+移植スクリプトの入力である。実行時にこれを読むものは無い。
 
 ## 移植が出すもの
 

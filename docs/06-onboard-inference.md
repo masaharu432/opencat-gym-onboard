@@ -47,37 +47,27 @@ float16.
 ## Making it fit the tick
 
 A 40 Hz tick is 25,000 µs, and inference has to leave room for the observation,
-the servo writes and everything else the main loop does. First measurements on
-hardware:
+the servo writes and everything else the main loop does. The bottleneck is
+arithmetic rather than flash bandwidth, so `policyInfer.h` alone is optimised,
+inside a `#pragma GCC optimize("O3")` block so nothing else in the sketch is
+affected, and with the arithmetic unchanged in form:
 
-| Build | inference |
-|---|---:|
-| float16, naive | 30,400 µs |
-| float32, naive | 29,129 µs |
-
-The near-tie is the finding: float16 was not half the time of float32, so the
-bottleneck was arithmetic, not flash bandwidth — a plain `-Os` loop with
-per-element half decoding, around 55 cycles per multiply-accumulate.
-
-`policyInfer.h` alone was optimised, inside a `#pragma GCC optimize("O3")`
-block so nothing else in the sketch is affected, and with the arithmetic
-unchanged in form:
-
-- the dense-layer inner loop was split across eight accumulators, to break the
+- the dense-layer inner loop is split across eight accumulators, to break the
   dependency chain on an in-order FPU;
-- the half-precision decode was made branchless — shift the 10-bit mantissa into
+- the half-precision decode is branchless — shift the 10-bit mantissa into
   float32 position, reinterpret, multiply by `0x1p112f` to fix the exponent bias
   and renormalise subnormals in one step, then reattach the sign. All 63,488
-  finite half bit patterns were verified bit-identical to the previous
+  finite half bit patterns are verified bit-identical to the straightforward
   branching decode. The exporter guarantees `|weight| < 65504`, so NaN and Inf
   cannot occur;
-- the weight arrays were given `__attribute__((aligned(4)))` by the exporter and
+- the weight arrays are given `__attribute__((aligned(4)))` by the exporter and
   are read as `uint32_t` with `__builtin_assume_aligned`, because this core has
   no unaligned 32-bit load and the compiler otherwise only knew the rows were
   16-bit aligned.
 
-Result: **22,826 µs**, a 25% reduction, and the golden error was *identical* to
-before optimisation — which is what "bit-identical decode" is supposed to mean.
+None of the arithmetic itself changed, so none of this speed was bought with
+accuracy: the error against the goldens is the same as the unoptimised
+implementation's.
 
 The bundled `02-straight` policy (`model-e4c90c25`, 249 inputs) measures
 **24,082 µs** on hardware, roughly 0.9 ms of margin inside the 25,000 µs
@@ -111,8 +101,8 @@ Margin that thin is worth watching. If a tick overruns, the phase clock drifts
 away from real time, and the phase is part of the observation. The telemetry
 carries the measured inference time per step for exactly this reason.
 
-A float32 build is available (`flash.ps1 -F32`) for an A/B, but at 29 ms it does
-not fit a 40 Hz loop.
+A float32 build is available (`flash.ps1 -F32`) for an A/B. float16 is the
+default because it is the one measured to fit the 40 Hz tick on hardware.
 
 ## The host-side goldens
 
